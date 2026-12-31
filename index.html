@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCMS - HỆ THỐNG QUẢN LÝ TRẠM BIẾN ÁP - ĐL PHƯỚC MỸ TRUNG</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <link rel="stylesheet" href="https://cloudflare.com" />
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
+    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-900 p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="evn-header p-6 text-center text-white">
+        <div class="w-16 h-16 bg-white rounded-full mx-auto flex items-center justify-center mb-3 shadow-md">
+          <i class="fa-solid fa-bolt text-3xl text-red-600"></i>
+        </div>
+        <h1 class="text-lg font-bold tracking-wide uppercase">Hệ Thống Quản Lý Lưới Điện - TBA</h1>
+        <p class="text-xs text-blue-200 mt-1">ĐIỆN LỰC PHƯỚC MỸ TRUNG • QUẢN LÝ VẬN HÀNH</p>
+      </div>
+      <form id="login-form" class="p-6 space-y-4">
+        <div id="login-error" class="hidden bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded text-sm"></div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Tên đăng nhập</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-user"></i></span>
+            <input type="text" id="username" required placeholder="Nhập admin hoặc qlvh"
+              class="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-lock"></i></span>
+            <input type="password" id="password" required placeholder="••••••"
+              class="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="remember-me" checked class="rounded text-blue-600" /> Lưu dữ liệu đăng nhập
+          </label>
+          <span class="text-blue-700 font-medium">Mặc định: admin / 123456</span>
+        </div>
+        <button type="submit"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg transition shadow">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i> Đăng nhập hệ thống
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN CHÍNH -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <header class="evn-header text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow">
+            <i class="fa-solid fa-bolt text-2xl text-red-600"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base md:text-lg leading-tight">HỆ THỐNG QUẢN LÝ LƯỚI ĐIỆN - QUẢN LÝ TBA</h1>
+            <p class="text-xs text-blue-200">Điện lực Phước Mỹ Trung • Theo dõi quá tải, CBM & Nhật ký Tổ QLVH</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openCloudModal()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-400 transition">
+            <i class="fa-solid fa-cloud mr-1"></i> Cấu hình Cloud
+          </button>
+          <span class="text-xs bg-blue-950 bg-opacity-70 px-3 py-1.5 rounded-lg border border-blue-500">
+            <i class="fa-solid fa-user-check mr-1"></i> <span id="current-user-label">Admin</span>
+          </span>
+          <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            <i class="fa-solid fa-power-off mr-1"></i> Đăng xuất
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-5 flex-1">
+      <!-- Thanh công cụ -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-file-excel"></i> Nạp file Excel/CSV (BANG_TONG_HOP / NHAP_DU_LIEU)
+            <input type="file" id="excel-upload" accept=".xlsx,.xlsb,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+          <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg transition flex items-center gap-2">
+            <i class="fa-solid fa-download"></i> Xuất Excel báo cáo
+          </button>
+          <button onclick="resetSampleData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Nạp lại mẫu 567 trạm
+          </button>
+        </div>
+        <div id="sync-status" class="text-xs text-emerald-700 font-medium bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+          <i class="fa-solid fa-database mr-1"></i> Đang lưu dữ liệu an toàn trên trình duyệt
+        </div>
+      </div>
+
+      <!-- Thẻ KPI -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-600">
+          <p class="text-xs text-slate-500 font-semibold uppercase">Tổng số TBA</p>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-800 mt-1">567</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-600">
+          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải kỳ này (≥100%)</p>
+          <p id="kpi-overloaded" class="text-2xl font-bold text-red-600 mt-1">59 <span class="text-xs font-normal text-slate-500">(10.41%)</span></p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
+          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải mới phát sinh</p>
+          <p id="kpi-new" class="text-2xl font-bold text-amber-600 mt-1">18</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-purple-600">
+          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải tái diễn</p>
+          <p id="kpi-recurring" class="text-2xl font-bold text-purple-600 mt-1">41</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-emerald-600">
+          <p class="text-xs text-slate-500 font-semibold uppercase">Tổng lượt cảnh báo</p>
+          <p id="kpi-events" class="text-2xl font-bold text-emerald-700 mt-1">316</p>
+        </div>
+      </div>
+
+      <!-- Bộ lọc -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="md:col-span-2 relative">
+          <i class="fa-solid fa-search absolute left-3 top-3 text-slate-400 text-sm"></i>
+          <input type="text" id="search-input" oninput="renderTable()" placeholder="Tìm theo Mã TBA, Tên trạm hoặc tình trạng (CBM, Chảy dầu, NCS)..."
+            class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <select id="filter-type" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <option value="ALL">Tất cả trạm biến áp</option>
+          <option value="OVERLOADED">Đang quá tải kỳ này (>0 lượt)</option>
+          <option value="NEW">Quá tải mới phát sinh</option>
+          <option value="RECURRING">Quá tải tái diễn</option>
+          <option value="HIGH_FREQ">Cảnh báo cao (≥ 5 lượt)</option>
+        </select>
+        <select id="filter-status" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <option value="ALL">Tất cả tiến độ xử lý</option>
+          <option value="Chưa xử lý">Chưa xử lý</option>
+          <option value="Đang xử lý">Đang xử lý</option>
+          <option value="Đã hoàn thành">Đã hoàn thành</option>
+        </select>
+      </div>
+
+      <!-- Bảng dữ liệu -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs uppercase">
+                <th class="p-3">Mã TBA</th>
+                <th class="p-3">Tên Trạm Biến Áp</th>
+                <th class="p-3">Công suất</th>
