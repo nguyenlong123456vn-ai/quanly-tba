@@ -639,4 +639,207 @@
     loadDemoData();
   </script>
 </body>
+  <!-- =========================================================================
+MÃ BỔ SUNG CHO MỤC "+ NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H" (GIỮ NGUYÊN 100% GIAO DIỆN GỐC)
+Hướng dẫn: Mở tệp index.html gốc của bạn, dán toàn bộ đoạn mã này ngay trước thẻ đóng </body>.
+========================================================================= -->
+<script>
+(function() {
+  const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
+
+  // Dữ liệu khởi tạo từ file Cong_suat_va_inh_muc_HUv6BK.xlsx (một số trạm tiêu biểu & hỗ trợ nạp toàn bộ 567 trạm qua file Excel/CSV)
+  const INITIAL_CATALOG = {
+    "PB0909T001019001": { maTram: "090962341", maDiemDo: "PB0909T001019001", tenTram: "Trạm trụ 03 NR ấp Phú Quới", congSuat: "100", dm: 150, pha: 3 },
+    "PB0909T001021001": { maTram: "090961372", maDiemDo: "PB0909T001021001", tenTram: "Trạm Trụ 10 NR Cầu Giồng Xã", congSuat: "160", dm: 240, pha: 3 },
+    "PB0909T000237001": { maTram: "090970652", maDiemDo: "PB0909T000237001", tenTram: "Trạm trụ 23 NR Tân Thanh Tây - Nhuận Phú Tân", congSuat: "3x37,5", dm: 168.75, pha: 3 },
+    "PB0909T000744001": { maTram: "090960292", maDiemDo: "PB0909T000744001", tenTram: "Trạm trụ 10 NR Phước Lý 1", congSuat: "50", dm: 112.5, pha: 2 },
+    "PB09090079535001": { maTram: "090981451", maDiemDo: "PB09090079535001", tenTram: "Trạm trụ 05B NR Vĩnh Hoà", congSuat: "400", dm: 600, pha: 3 },
+    "PB0909T000071001": { maTram: "090931752", maDiemDo: "PB0909T000071001", tenTram: "Trạm trụ 51 Tuyến Tân Thành Bình-Mỏ Cày", congSuat: "50", dm: 112.5, pha: 2 },
+    "PB0909T000541001": { maTram: "090974662", maDiemDo: "PB0909T000541001", tenTram: "Trạm trụ 04 NR Bảy Ngân", congSuat: "2x25", dm: 112.5, pha: 2 },
+    "PB0909T000559001": { maTram: "090972952", maDiemDo: "PB0909T000559001", tenTram: "Trạm trụ 246/1 Tuyến Ba Vát-Chợ Lách", congSuat: "3x37,5", dm: 168.75, pha: 3 },
+    "PB0909T000886001": { maTram: "090937082", maDiemDo: "PB0909T000886001", tenTram: "Trạm trụ 03 NR Phú Thạnh", congSuat: "25", dm: 56.25, pha: 2 }
+  };
+
+  function loadCatalog() {
+    try {
+      const saved = localStorage.getItem(CATALOG_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    localStorage.setItem(CATALOG_KEY, JSON.stringify(INITIAL_CATALOG));
+    return INITIAL_CATALOG;
+  }
+
+  function saveCatalog(data) {
+    localStorage.setItem(CATALOG_KEY, JSON.stringify(data));
+    updateBadgeCount();
+  }
+
+  function updateBadgeCount() {
+    const badge = document.getElementById('pmtCatalogCount');
+    if (badge) {
+      badge.textContent = Object.keys(loadCatalog()).length;
+    }
+  }
+
+  function parseRowsToCatalog(rows) {
+    const current = loadCatalog();
+    let count = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || r.length < 5) continue;
+      // Cấu trúc file: Stt (0), Mã trạm (1), Mã điểm đo (2), Tên Trạm (3), Công suất (4), ĐM (5), Pha (6)
+      const maTram = String(r[1] || '').trim();
+      const maDiemDo = String(r[2] || '').trim().toUpperCase();
+      const tenTram = String(r[3] || '').trim();
+      const congSuat = String(r[4] || '').trim();
+      const dm = parseFloat(String(r[5] || '0').replace(',', '.')) || 0;
+      const pha = parseInt(r[6], 10) || 3;
+
+      if (!maDiemDo || !maDiemDo.startsWith('PB')) continue;
+      current[maDiemDo] = { maTram, maDiemDo, tenTram, congSuat, dm, pha };
+      if (maTram) current[maTram] = current[maDiemDo];
+      count++;
+    }
+    if (count > 0) {
+      saveCatalog(current);
+      alert('Đã cập nhật thành công ' + count + ' trạm từ file Công suất & Định mức!');
+      // Kích hoạt điền lại nếu đang nhập dở Mã điểm đo
+      const codeInput = findModalInputByLabel('Mã điểm đo');
+      if (codeInput && codeInput.value) autoFillFromCatalog(codeInput.value);
+    } else {
+      alert('Không đọc được dòng dữ liệu hợp lệ. Vui lòng kiểm tra file đúng cột: Stt, Mã trạm, Mã điểm đo, Tên Trạm, Công suất, ĐM, Pha.');
+    }
+  }
+
+  function handleFileImport(file) {
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'csv') {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/);
+        const rows = lines.map(l => {
+          // Tách CSV có xử lý dấu ngoặc kép cho "3x37,5"
+          const matches = l.match(/(".*?"|[^",;\s]+)(?=\s*[,;]|\s*$)/g);
+          return l.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim());
+        });
+        parseRowsToCatalog(rows);
+      };
+      reader.readAsText(file, 'UTF-8');
+    } else {
+      const runXlsx = function() {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+          parseRowsToCatalog(rows);
+        };
+        reader.readAsArrayBuffer(file);
+      };
+      if (typeof XLSX !== 'undefined') {
+        runXlsx();
+      } else {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js';
+        sc.onload = runXlsx;
+        document.head.appendChild(sc);
+      }
+    }
+  }
+
+  // Tìm chính xác các ô input trong modal "+ NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H" theo nhãn hiển thị
+  function findModalContainer() {
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div'));
+    const titleEl = headings.find(el => el.textContent && el.textContent.trim().toUpperCase().includes('NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H'));
+    if (!titleEl) return null;
+    let parent = titleEl.parentElement;
+    while (parent && parent !== document.body) {
+      if (parent.querySelectorAll('input').length >= 6) return parent;
+      parent = parent.parentElement;
+    }
+    return null;
+  }
+
+  function findModalInputByLabel(labelText) {
+    const modal = findModalContainer();
+    if (!modal) return null;
+    const labels = Array.from(modal.querySelectorAll('label, div, span'));
+    for (const lb of labels) {
+      if (lb.children.length === 0 && lb.textContent.trim().toLowerCase().includes(labelText.toLowerCase())) {
+        const nextInp = lb.parentElement ? lb.parentElement.querySelector('input, select') : null;
+        if (nextInp) return nextInp;
+      }
+    }
+    return null;
+  }
+
+  function autoFillFromCatalog(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return;
+    const catalog = loadCatalog();
+    const spec = catalog[code];
+    if (!spec) return;
+
+    const inpTen = findModalInputByLabel('Tên điểm đo');
+    const inpCs = findModalInputByLabel('Công suất');
+    const inpDm = findModalInputByLabel('Định mức');
+    const inpPha = findModalInputByLabel('Số pha');
+
+    if (inpTen) { inpTen.value = spec.tenTram; inpTen.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (inpCs)  { inpCs.value = spec.congSuat; inpCs.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (inpDm)  { inpDm.value = spec.dm; inpDm.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (inpPha) { inpPha.value = spec.pha; inpPha.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+
+  function injectCatalogBarIntoModal() {
+    const modal = findModalContainer();
+    if (!modal || document.getElementById('pmtCatalogBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'pmtCatalogBar';
+    bar.style.cssText = 'background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin:10px 0 14px 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
+    bar.innerHTML = `
+      <div>
+        <strong>Danh mục Công suất & Định mức:</strong>
+        <span id="pmtCatalogCount" style="background:#2563eb;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;margin-left:4px;">0</span> trạm
+        <div style="font-size:11.5px;color:#3b82f6;margin-top:2px;">Tự điền Tên điểm đo, CS (kVA), Iđm (A), Số pha (G) theo Mã điểm đo.</div>
+      </div>
+      <label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;white-space:nowrap;">
+        📂 Cập nhật file Công suất/ĐM (.xlsx/.csv)
+        <input type="file" accept=".xlsx,.xls,.csv" style="display:none" id="pmtCatalogFileInput">
+      </label>
+    `;
+
+    const firstGrid = modal.querySelector('input')?.closest('div')?.parentElement;
+    if (firstGrid && firstGrid.parentElement) {
+      firstGrid.parentElement.insertBefore(bar, firstGrid);
+    } else {
+      modal.insertBefore(bar, modal.children[1] || null);
+    }
+
+    document.getElementById('pmtCatalogFileInput').addEventListener('change', function(e) {
+      handleFileImport(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    const inpCode = findModalInputByLabel('Mã điểm đo');
+    if (inpCode && !inpCode.dataset.catalogBound) {
+      inpCode.dataset.catalogBound = '1';
+      inpCode.addEventListener('input', function() { autoFillFromCatalog(this.value); });
+      inpCode.addEventListener('change', function() { autoFillFromCatalog(this.value); });
+    }
+
+    updateBadgeCount();
+  }
+
+  // Theo dõi khi người dùng mở cửa sổ "+ Nhập thêm dòng dữ liệu 24h"
+  const observer = new MutationObserver(function() {
+    injectCatalogBarIntoModal();
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  document.addEventListener('DOMContentLoaded', injectCatalogBarIntoModal);
+})();
+</script>
+</body>
 </html>
