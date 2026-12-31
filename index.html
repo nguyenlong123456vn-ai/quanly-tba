@@ -936,25 +936,57 @@
 </script>
 <script>
 (function() {
-<script>
-(function() {
   const MONTHLY_STORE_KEY = 'tba_pmt_monthly_archive_v1';
-  const DAILY_DETAIL_KEY  = 'tba_pmt_daily_raw_v1';
+  const IDB_NAME = 'PcmsTbaV3DB';
+  const IDB_STORE = 'daily_rows';
+
+  function openDailyDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject('No IDB');
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = (e) => reject(e);
+    });
+  }
+
+  async function saveDailyRowsIDB(dateStr, rows) {
+    try {
+      const db = await openDailyDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(rows, dateStr);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (e) { return false; }
+  }
+
+  async function loadDailyRowsIDB(dateStr) {
+    try {
+      const db = await openDailyDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(dateStr);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (e) { return null; }
+  }
 
   function loadArchive() {
     try { return JSON.parse(localStorage.getItem(MONTHLY_STORE_KEY) || '{}'); }
     catch (e) { return {}; }
   }
 
-  function loadDailyRaw() {
-    try { return JSON.parse(localStorage.getItem(DAILY_DETAIL_KEY) || '{}'); }
-    catch (e) { return {}; }
-  }
-
-  function saveRowsToPersistentStorage(rows) {
+  async function saveRowsToPersistentStorage(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
     const archive = loadArchive();
-    const dailyRaw = loadDailyRaw();
     const byDate = {};
 
     rows.forEach(r => {
@@ -963,7 +995,7 @@
       byDate[r.datePart].push(r);
     });
 
-    Object.keys(byDate).forEach(dateStr => {
+    for (const dateStr of Object.keys(byDate)) {
       const stMap = {};
       byDate[dateStr].forEach(r => {
         if (!stMap[r.ma]) {
@@ -990,32 +1022,25 @@
         if (r.uStatus === 'Thấp') s.uLowHits++;
       });
       archive[dateStr] = Object.values(stMap);
-      dailyRaw[dateStr] = byDate[dateStr];
-    });
-
-    const rawDates = Object.keys(dailyRaw).sort((a, b) => {
-      const [d1, m1, y1] = a.split('/').map(Number);
-      const [d2, m2, y2] = b.split('/').map(Number);
-      return (y2 * 10000 + m2 * 100 + d2) - (y1 * 10000 + m1 * 100 + d1);
-    });
-    if (rawDates.length > 15) {
-      rawDates.slice(15).forEach(oldDate => delete dailyRaw[oldDate]);
+      await saveDailyRowsIDB(dateStr, byDate[dateStr]);
     }
 
     try { localStorage.setItem(MONTHLY_STORE_KEY, JSON.stringify(archive)); } catch (e) {}
-    try { localStorage.setItem(DAILY_DETAIL_KEY, JSON.stringify(dailyRaw)); } catch (e) {}
     updateSavedDaysBadge();
   }
 
-  function restoreDateFromStorage(dateStr) {
+  async function restoreDateFromStorage(dateStr) {
     if (!dateStr) return false;
-    const dailyRaw = loadDailyRaw();
-    if (dailyRaw[dateStr] && dailyRaw[dateStr].length > 0) {
-      rawRows = dailyRaw[dateStr].map(r => (typeof window.calcMetrics === 'function' ? window.calcMetrics(r) : r));
+    const savedRows = await loadDailyRowsIDB(dateStr);
+    if (savedRows && savedRows.length > 0) {
+      rawRows = savedRows.map(r => (typeof window.calcMetrics === 'function' ? window.calcMetrics(r) : r));
       if (typeof recomputeAll === 'function') recomputeAll();
       return true;
+    } else {
+      rawRows = [];
+      if (typeof recomputeAll === 'function') recomputeAll();
+      return false;
     }
-    return false;
   }
 
   function updateSavedDaysBadge() {
@@ -1027,11 +1052,11 @@
       badge = document.createElement('span');
       badge.id = 'pmtSavedDaysBadge';
       badge.style.cssText = 'margin-left:8px;padding:4px 10px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;font-size:12px;font-weight:600;';
-      badge.title = 'Số ngày dữ liệu đã tự động lưu trong trình duyệt';
       datePicker.parentElement.appendChild(badge);
     }
     if (badge) {
       badge.textContent = '💾 Đã lưu: ' + dates.length + ' ngày';
+      badge.title = dates.length ? ('Các ngày đã lưu: ' + dates.join(', ')) : 'Chưa có dữ liệu ngày nào';
     }
   }
 
@@ -1160,11 +1185,11 @@
       try {
         const data = JSON.parse(e.target.result);
         if (data.archive) {
-          const merged = { ...loadArchive(), ...data.archive };
+          const merged = Object.assign({}, loadArchive(), data.archive);
           localStorage.setItem(MONTHLY_STORE_KEY, JSON.stringify(merged));
           updateSavedDaysBadge();
           alert('Đã khôi phục và gộp dữ liệu thành công (' + Object.keys(merged).length + ' ngày)!');
-          if (typeof currentTab !== 'undefined' && ['tab-month', 'tab-compare', 'tab-swap'].includes(currentTab)) {
+          if (typeof currentTab !== 'undefined' && ['tab-month', 'tab-compare', 'tab-swap'].indexOf(currentTab) !== -1) {
             renderExtendedTab(currentTab);
           }
         }
@@ -1176,30 +1201,6 @@
   };
 
   function injectAnalyticsTabs() {
-    const tabBar = document.querySelector('.tabs');
-    if (!tabBar || document.getElementById('btn-tab-month')) return;
-
-    const extraTabs = [
-      { id: 'tab-month', label: '📊 Tổng hợp tháng' },
-      { id: 'tab-compare', label: '📈 So sánh cùng kỳ' },
-      { id: 'tab-swap', label: '🔄 Đề xuất hoán chuyển' }
-    ];
-
-    extraTabs.forEach(t => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'btn-' + t.id;
-      btn.className = 'tab-btn';
-      btn.textContent = t.label;
-      btn.onclick = function() {
-        if (typeof switchTab === 'function') switchTab(t.id, this);
-        renderExtendedTab(t.id);
-      };
-      tabBar.appendChild(btn);
-    });
-
-    const searchBox = document.getElementById('search-box');
-    if (searchBox) {
 
 </body>
 </html>
