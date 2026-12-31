@@ -841,39 +841,39 @@
     if (typeof recomputeAll === 'function') recomputeAll();
   }
 
-   document.addEventListener('DOMContentLoaded', function() {
+   function initCustomEnhancements() {
+    // 1. Gắn thanh cập nhật Công suất & Định mức vào cửa sổ "+ Nhập thêm dòng dữ liệu 24h"
     const inMa = document.getElementById('in-ma');
-    if (!inMa || document.getElementById('pmtCatalogBar')) return;
-    const total = Object.keys(loadCatalog()).filter(k => k.startsWith('PB')).length;
-    const bar = document.createElement('div');
-    bar.id = 'pmtCatalogBar';
-    bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
-    bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>' +
-      '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📂 Cập nhật file Công suất/ĐM (.csv)<input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput"></label>';
-    inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
+    if (inMa && !document.getElementById('pmtCatalogBar')) {
+      const total = Object.keys(loadCatalog()).filter(k => k.startsWith('PB')).length;
+      const bar = document.createElement('div');
+      bar.id = 'pmtCatalogBar';
+      bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
+      bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>' +
+        '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📂 Cập nhật file Công suất/ĐM (.csv)<input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput"></label>';
+      inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
 
-    // Xóa các giá trị số giả mặc định trong form nhập tay để tránh bấm nhầm
-    ['in-ma', 'in-ten', 'in-cs', 'in-idm', 'in-pha', 'in-time', 'in-ua', 'in-ub', 'in-uc', 'in-ia', 'in-ib', 'in-ic'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
+      ['in-ma', 'in-ten', 'in-cs', 'in-idm', 'in-pha', 'in-time', 'in-ua', 'in-ub', 'in-uc', 'in-ia', 'in-ib', 'in-ic'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
 
-    document.getElementById('pmtCatalogFileInput').addEventListener('change', function(e) {
-      handleCatalogCSV(e.target.files[0]);
-      e.target.value = '';
-    });
+      document.getElementById('pmtCatalogFileInput').addEventListener('change', function(e) {
+        handleCatalogCSV(e.target.files[0]);
+        e.target.value = '';
+      });
 
-    inMa.addEventListener('input', function() {
-      autoFillAddModal(this.value);
-      // Nếu là trạm 1 pha (pha = 2) thì tự động đưa Uc và Ic về 0
-      const phaVal = Number(document.getElementById('in-pha')?.value);
-      if (phaVal === 2) {
-        if (document.getElementById('in-uc')) document.getElementById('in-uc').value = 0;
-        if (document.getElementById('in-ic')) document.getElementById('in-ic').value = 0;
-      }
-    });
-  });
-    // 1. Cố định Ngưỡng lệch pha (%) = 30 và tính lại ngay
+      inMa.addEventListener('input', function() {
+        autoFillAddModal(this.value);
+        const phaVal = Number(document.getElementById('in-pha')?.value);
+        if (phaVal === 2) {
+          if (document.getElementById('in-uc')) document.getElementById('in-uc').value = 0;
+          if (document.getElementById('in-ic')) document.getElementById('in-ic').value = 0;
+        }
+      });
+    }
+
+    // 2. Cố định Ngưỡng lệch pha (%) = 30
     const unbalInp = document.getElementById('unbalance-limit');
     if (unbalInp) {
       unbalInp.value = 30;
@@ -883,9 +883,16 @@
       unbalInp.title = 'Ngưỡng lệch pha cố định 30% theo quy định';
     }
 
-    // 2. Nâng cấp ô Ngày báo cáo sang dạng lịch chọn ngày (Calendar Picker)
+    // 3. Chuyển Ngày báo cáo sang dạng Lịch chọn ngày & mặc định theo ngày hiện tại
     const reportInp = document.getElementById('report-date');
     if (reportInp && !document.getElementById('report-date-picker')) {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const todayISO = `${yyyy}-${mm}-${dd}`;
+      const todayDMY = `${dd}/${mm}/${yyyy}`;
+
       const toISO = (dmy) => {
         const p = String(dmy || '').trim().split('/');
         return p.length === 3 ? `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}` : '';
@@ -895,24 +902,25 @@
         return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '';
       };
 
+      // Gán mặc định ngày hiện tại ngay khi mở trang
+      reportInp.value = todayDMY;
+
       const picker = document.createElement('input');
       picker.type = 'date';
       picker.id = 'report-date-picker';
-      picker.value = toISO(reportInp.value) || '2026-12-30';
-      picker.style.cssText = reportInp.style.cssText || 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;cursor:pointer;';
+      picker.value = todayISO;
+      picker.style.cssText = 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;font-weight:600;color:#0f172a;background:#fff;cursor:pointer;';
 
-      // Ẩn ô chữ cũ (vẫn giữ ngầm để mọi hàm lọc ngày hoạt động 100%)
       reportInp.style.display = 'none';
       reportInp.parentElement.insertBefore(picker, reportInp);
 
-      // Khi chọn ngày trên lịch -> cập nhật ô ngầm và lọc lại bảng ngay lập tức
       picker.addEventListener('change', function() {
         reportInp.value = toDMY(this.value);
         reportInp.dispatchEvent(new Event('change', { bubbles: true }));
         if (typeof recomputeAll === 'function') recomputeAll();
       });
 
-      // Đồng bộ ngược lại nếu nạp file MDAS tự đổi ngày
+      // Tự đồng bộ khi nạp file MDAS của một ngày khác
       setInterval(() => {
         const isoNow = toISO(reportInp.value);
         if (isoNow && picker.value !== isoNow) picker.value = isoNow;
@@ -920,9 +928,11 @@
     }
 
     if (typeof recomputeAll === 'function') recomputeAll();
-  });
-})();
+  }
 
+  // Chạy trực tiếp ngay lập tức (không phụ thuộc DOMContentLoaded)
+  initCustomEnhancements();
+})();
 </script>
 </body>
 </html>
