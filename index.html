@@ -936,261 +936,301 @@
 </script>
 <script>
 (function() {
-  const MONTHLY_STORE_KEY = 'tba_pmt_monthly_archive_v1';
-  const IDB_NAME = 'PcmsTbaV3DB';
-  const IDB_STORE = 'daily_rows';
+  const ARCHIVE_KEY = 'tba_pmt_monthly_archive_v1';
+  const DB_NAME = 'PcmsTbaV3DB';
+  const STORE_NAME = 'daily_rows';
 
-  function openDailyDB() {
-    return new Promise(function(resolve, reject) {
-      if (!window.indexedDB) return reject('No IDB');
-      const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = function(e) {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(IDB_STORE)) {
-          db.createObjectStore(IDB_STORE);
-        }
-      };
-      req.onsuccess = function(e) { resolve(e.target.result); };
-      req.onerror = function(e) { reject(e); };
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore(STORE_NAME);
+      req.onsuccess = e => res(e.target.result);
+      req.onerror = e => rej(e);
     });
   }
 
-  async function saveDailyRowsIDB(dateStr, rows) {
+  async function putDayIDB(d, rows) {
     try {
-      const db = await openDailyDB();
-      return new Promise(function(resolve) {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(rows, dateStr);
-        tx.oncomplete = function() { resolve(true); };
-        tx.onerror = function() { resolve(false); };
-      });
-    } catch (e) { return false; }
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(rows, d);
+    } catch (e) {}
   }
 
-  async function loadDailyRowsIDB(dateStr) {
+  async function getDayIDB(d) {
     try {
-      const db = await openDailyDB();
-      return new Promise(function(resolve) {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(dateStr);
-        req.onsuccess = function() { resolve(req.result || null); };
-        req.onerror = function() { resolve(null); };
+      const db = await openDB();
+      return new Promise(res => {
+        const req = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(d);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
       });
     } catch (e) { return null; }
   }
 
   function loadArchive() {
-    try { return JSON.parse(localStorage.getItem(MONTHLY_STORE_KEY) || '{}'); }
-    catch (e) { return {}; }
+    try { return JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '{}'); } catch (e) { return {}; }
   }
 
-  async function saveRowsToPersistentStorage(rows) {
+  function updateBadge() {
+    const dates = Object.keys(loadArchive()).sort();
+    let b = document.getElementById('pmtSavedDaysBadge');
+    const pk = document.getElementById('report-date-picker');
+    if (!b && pk && pk.parentElement) {
+      b = document.createElement('span');
+      b.id = 'pmtSavedDaysBadge';
+      b.style.cssText = 'margin-left:8px;padding:4px 10px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;font-size:12px;font-weight:600;';
+      pk.parentElement.appendChild(b);
+    }
+    if (b) b.textContent = '💾 Đã lưu: ' + dates.length + ' ngày';
+  }
+
+  async function persistRows(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
-    const archive = loadArchive();
+    const arc = loadArchive();
     const byDate = {};
+    rows.forEach(r => { if (r.datePart) (byDate[r.datePart] = byDate[r.datePart] || []).push(r); });
 
-    rows.forEach(function(r) {
-      if (!r.datePart) return;
-      if (!byDate[r.datePart]) byDate[r.datePart] = [];
-      byDate[r.datePart].push(r);
-    });
-
-    const dates = Object.keys(byDate);
-    for (let i = 0; i < dates.length; i++) {
-      const dateStr = dates[i];
-      const stMap = {};
-      byDate[dateStr].forEach(function(r) {
-        if (!stMap[r.ma]) {
-          stMap[r.ma] = {
-            ma: r.ma, ten: r.ten, cs: r.cs, idm: r.idm, pha: r.so_pha,
-            maxTaiTram: 0, timeMaxTram: '',
-            maxTaiPha: 0, maxPhaName: 'A',
-            maxLechPha: 0,
-            maxU: 0, minU: 999,
-            ovTramHits: 0, ovPhaHits: 0, unbalHits: 0, uHighHits: 0, uLowHits: 0
-          };
-        }
-        const s = stMap[r.ma];
-        if (r.pctTaiTram > s.maxTaiTram) { s.maxTaiTram = r.pctTaiTram; s.timeMaxTram = r.timePart; }
-        if (r.pctTaiPha > s.maxTaiPha) { s.maxTaiPha = r.pctTaiPha; s.maxPhaName = r.maxPhaName; }
-        if (r.pctLechPha > s.maxLechPha) { s.maxLechPha = r.pctLechPha; }
+    for (const d of Object.keys(byDate)) {
+      const m = {};
+      byDate[d].forEach(r => {
+        if (!m[r.ma]) m[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, pha: r.so_pha, maxT: 0, maxP: 0, maxL: 0, maxU: 0, minU: 999, ovT: 0, ovP: 0, unb: 0, uH: 0, uL: 0 };
+        const s = m[r.ma];
+        if (r.pctTaiTram > s.maxT) s.maxT = r.pctTaiTram;
+        if (r.pctTaiPha > s.maxP) s.maxP = r.pctTaiPha;
+        if (r.pctLechPha > s.maxL) s.maxL = r.pctLechPha;
         if (r.maxU > s.maxU) s.maxU = r.maxU;
         if (r.minU > 0 && r.minU < s.minU) s.minU = r.minU;
-
-        if (r.pctTaiTram >= 100) s.ovTramHits++;
-        if (r.pctTaiPha >= 100) s.ovPhaHits++;
-        if (r.pctLechPha >= 30) s.unbalHits++;
-        if (r.uStatus === 'Cao') s.uHighHits++;
-        if (r.uStatus === 'Thấp') s.uLowHits++;
+        if (r.pctTaiTram >= 100) s.ovT++;
+        if (r.pctTaiPha >= 100) s.ovP++;
+        if (r.pctLechPha >= 30) s.unb++;
+        if (r.uStatus === 'Cao') s.uH++;
+        if (r.uStatus === 'Thấp') s.uL++;
       });
-      archive[dateStr] = Object.values(stMap);
-      await saveDailyRowsIDB(dateStr, byDate[dateStr]);
+      arc[d] = Object.values(m);
+      await putDayIDB(d, byDate[d]);
     }
-
-    try { localStorage.setItem(MONTHLY_STORE_KEY, JSON.stringify(archive)); } catch (e) {}
-    updateSavedDaysBadge();
+    try { localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arc)); } catch (e) {}
+    updateBadge();
   }
 
-  async function restoreDateFromStorage(dateStr) {
-    if (!dateStr) return false;
-    const savedRows = await loadDailyRowsIDB(dateStr);
-    if (savedRows && savedRows.length > 0) {
-      rawRows = savedRows.map(function(r) {
-        return (typeof window.calcMetrics === 'function' ? window.calcMetrics(r) : r);
-      });
-      lastRowSig = rawRows.length + '_' + rawRows[0].ma + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart;
-      if (typeof recomputeAll === 'function') recomputeAll();
-      return true;
-    } else {
-      rawRows = [];
-      if (typeof recomputeAll === 'function') recomputeAll();
-      return false;
-    }
+  async function restoreDate(dmy) {
+    const saved = await getDayIDB(dmy);
+    rawRows = saved ? saved.map(r => (window.calcMetrics ? window.calcMetrics(r) : r)) : [];
+    lastSig = rawRows.length ? (rawRows.length + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart) : '';
+    if (typeof recomputeAll === 'function') recomputeAll();
   }
 
-  function updateSavedDaysBadge() {
-    const archive = loadArchive();
-    const dates = Object.keys(archive).sort();
-    let badge = document.getElementById('pmtSavedDaysBadge');
-    const datePicker = document.getElementById('report-date-picker');
-    if (!badge && datePicker && datePicker.parentElement) {
-      badge = document.createElement('span');
-      badge.id = 'pmtSavedDaysBadge';
-      badge.style.cssText = 'margin-left:8px;padding:4px 10px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;font-size:12px;font-weight:600;';
-      datePicker.parentElement.appendChild(badge);
-    }
-    if (badge) {
-      badge.textContent = '💾 Đã lưu: ' + dates.length + ' ngày';
-      badge.title = dates.length ? ('Các ngày đã lưu: ' + dates.join(', ')) : 'Chưa có dữ liệu ngày nào';
-    }
-  }
-
-  let lastRowSig = '';
-  setInterval(function() {
+  let lastSig = '';
+  setInterval(() => {
     if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
-      const sig = rawRows.length + '_' + rawRows[0].ma + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart;
-      if (sig !== lastRowSig) {
-        lastRowSig = sig;
-        saveRowsToPersistentStorage(rawRows);
-      }
+      const sig = rawRows.length + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart;
+      if (sig !== lastSig) { lastSig = sig; persistRows(rawRows); }
     }
   }, 500);
 
-  setTimeout(function() {
-    updateSavedDaysBadge();
-    const picker = document.getElementById('report-date-picker');
-    const reportInp = document.getElementById('report-date');
-    if (reportInp && reportInp.value) {
-      restoreDateFromStorage(reportInp.value);
-    }
-    if (picker) {
-      picker.addEventListener('change', function() {
-        const p = String(this.value || '').split('-');
-        if (p.length === 3) {
-          const dmy = p[2] + '/' + p[1] + '/' + p[0];
-          restoreDateFromStorage(dmy);
-        }
-      });
-    }
-    const mdasFileInp = document.querySelector('input[type="file"][onchange*="handleCSVUpload"]');
-    if (mdasFileInp) mdasFileInp.setAttribute('multiple', 'multiple');
+  setTimeout(() => {
+    updateBadge();
+    const pk = document.getElementById('report-date-picker');
+    const ri = document.getElementById('report-date');
+    if (ri && ri.value) restoreDate(ri.value);
+    if (pk) pk.addEventListener('change', function() {
+      const p = this.value.split('-');
+      if (p.length === 3) restoreDate(p[2] + '/' + p[1] + '/' + p[0]);
+    });
+    const fInp = document.querySelector('input[type="file"][onchange*="handleCSVUpload"]');
+    if (fInp) fInp.setAttribute('multiple', 'multiple');
   }, 400);
 
-  function parseKVA(csStr) {
-    const s = String(csStr || '').replace(',', '.').trim().toLowerCase();
-    if (s.indexOf('x') !== -1) {
-      const p = s.split('x');
-      return (parseFloat(p[0]) || 1) * (parseFloat(p[1]) || 0);
-    }
-    return parseFloat(s) || 0;
+  function parseKVA(cs) {
+    const s = String(cs || '').replace(',', '.').toLowerCase();
+    return s.includes('x') ? s.split('x').reduce((a, b) => (parseFloat(a) || 1) * (parseFloat(b) || 0)) : (parseFloat(s) || 0);
   }
 
-  function getAvailableMonths(archive) {
-    const set = new Set();
-    Object.keys(archive).forEach(function(d) {
-      const p = d.split('/');
-      if (p.length === 3) set.add(p[1] + '/' + p[2]);
-    });
-    const list = Array.from(set).sort(function(a, b) {
-      const p1 = a.split('/').map(Number);
-      const p2 = b.split('/').map(Number);
-      return (p2[1] * 12 + p2[0]) - (p1[1] * 12 + p1[0]);
-    });
-    if (!list.length) {
-      const curVal = document.getElementById('report-date')?.value || '01/01/2027';
-      const p = curVal.split('/');
-      if (p.length === 3) list.push(p[1] + '/' + p[2]);
-    }
-    return list;
-  }
-
-  function summarizeMonth(mmYyyy) {
-    const archive = loadArchive();
-    const days = Object.keys(archive).filter(function(d) { return d.endsWith('/' + mmYyyy); }).sort();
-    const stAgg = {};
-
-    days.forEach(function(d) {
-      (archive[d] || []).forEach(function(s) {
-        if (!stAgg[s.ma]) {
-          stAgg[s.ma] = {
-            ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), idm: s.idm, pha: s.pha,
-            daysTracked: 0,
-            ovTramDays: 0, ovTramHits: 0, maxTaiTram: 0,
-            ovPhaDays: 0, ovPhaHits: 0, maxTaiPha: 0,
-            unbalDays: 0, unbalHits: 0, maxLechPha: 0,
-            uHighDays: 0, uLowDays: 0, maxU: 0, minU: 999
-          };
-        }
-        const a = stAgg[s.ma];
-        a.daysTracked++;
-        if (s.maxTaiTram > a.maxTaiTram) a.maxTaiTram = s.maxTaiTram;
-        if (s.maxTaiPha > a.maxTaiPha) a.maxTaiPha = s.maxTaiPha;
-        if (s.maxLechPha > a.maxLechPha) a.maxLechPha = s.maxLechPha;
-        if (s.maxU > a.maxU) a.maxU = s.maxU;
-        if (s.minU < a.minU) a.minU = s.minU;
-
-        if (s.ovTramHits > 0) { a.ovTramDays++; a.ovTramHits += s.ovTramHits; }
-        if (s.ovPhaHits > 0) { a.ovPhaDays++; a.ovPhaHits += s.ovPhaHits; }
-        if (s.unbalHits > 0) { a.unbalDays++; a.unbalHits += s.unbalHits; }
-        if (s.uHighHits > 0) a.uHighDays++;
-        if (s.uLowHits > 0) a.uLowDays++;
-      });
-    });
-
-    const list = Object.values(stAgg);
+  function sumMonth(mmYyyy) {
+    const arc = loadArchive();
+    const days = Object.keys(arc).filter(d => d.endsWith('/' + mmYyyy)).sort();
+    const agg = {};
+    days.forEach(d => (arc[d] || []).forEach(s => {
+      if (!agg[s.ma]) agg[s.ma] = { ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), pha: s.pha, days: 0, ovTD: 0, ovTH: 0, maxT: 0, ovPD: 0, ovPH: 0, maxP: 0, unbD: 0, unbH: 0, maxL: 0, vD: 0, maxU: 0, minU: 999 };
+      const a = agg[s.ma];
+      a.days++;
+      if (s.maxT > a.maxT) a.maxT = s.maxT;
+      if (s.maxP > a.maxP) a.maxP = s.maxP;
+      if (s.maxL > a.maxL) a.maxL = s.maxL;
+      if (s.maxU > a.maxU) a.maxU = s.maxU;
+      if (s.minU < a.minU) a.minU = s.minU;
+      if (s.ovT > 0) { a.ovTD++; a.ovTH += s.ovT; }
+      if (s.ovP > 0) { a.ovPD++; a.ovPH += s.ovP; }
+      if (s.unb > 0) { a.unbD++; a.unbH += s.unb; }
+      if (s.uH > 0 || s.uL > 0) a.vD++;
+    }));
+    const list = Object.values(agg);
     return {
-      month: mmYyyy,
-      daysCount: days.length,
-      daysList: days,
-      stations: list,
-      ovTramList: list.filter(function(x) { return x.ovTramDays > 0; }).sort(function(a, b) { return b.ovTramDays - a.ovTramDays || b.maxTaiTram - a.maxTaiTram; }),
-      ovPhaList: list.filter(function(x) { return x.ovPhaDays > 0; }).sort(function(a, b) { return b.ovPhaDays - a.ovPhaDays || b.maxTaiPha - a.maxTaiPha; }),
-      unbalList: list.filter(function(x) { return x.unbalDays > 0; }).sort(function(a, b) { return b.unbalDays - a.unbalDays || b.maxLechPha - a.maxLechPha; }),
-      voltList: list.filter(function(x) { return x.uHighDays > 0 || x.uLowDays > 0; }).sort(function(a, b) { return (b.uHighDays + b.uLowDays) - (a.uHighDays + a.uLowDays); })
+      daysCount: days.length, daysList: days, list,
+      ovT: list.filter(x => x.ovTD > 0).sort((a, b) => b.ovTD - a.ovTD || b.maxT - a.maxT),
+      ovP: list.filter(x => x.ovPD > 0).sort((a, b) => b.ovPD - a.ovPD || b.maxP - a.maxP),
+      unb: list.filter(x => x.unbD > 0).sort((a, b) => b.unbD - a.unbD || b.maxL - a.maxL),
+      vlt: list.filter(x => x.vD > 0).sort((a, b) => b.vD - a.vD)
     };
   }
 
-  window.exportArchiveBackup = function() {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      archive: loadArchive(),
-      catalog: JSON.parse(localStorage.getItem('tba_pmt_congsuat_dinhmuc_v1') || '{}')
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'DuLieu_VanHanh_TBA_' + new Date().toISOString().slice(0, 10) + '.json';
-    a.click();
+  function getMonths() {
+    const s = new Set(Object.keys(loadArchive()).map(d => d.slice(3)));
+    if (!s.size) s.add((document.getElementById('report-date')?.value || '01/01/2027').slice(3));
+    return Array.from(s).sort((a, b) => {
+      const [m1, y1] = a.split('/').map(Number), [m2, y2] = b.split('/').map(Number);
+      return (y2 * 12 + m2) - (y1 * 12 + m1);
+    });
+  }
+
+  window.renderExtendedTab = function(tabId) {
+    const wrap = document.getElementById('table-container');
+    if (!wrap) return;
+    const months = getMonths();
+    const q = (document.getElementById('search-box')?.value || '').trim().toLowerCase();
+
+    if (tabId === 'tab-month') {
+      const m = months.includes(window._mSel) ? window._mSel : months[0];
+      const cat = window._mCat || 'ovT';
+      const d = sumMonth(m);
+      const arr = (cat === 'ovT' ? d.ovT : cat === 'ovP' ? d.ovP : cat === 'unb' ? d.unb : d.vlt)
+        .filter(x => !q || x.ma.toLowerCase().includes(q) || x.ten.toLowerCase().includes(q));
+
+      wrap.innerHTML = `<div style="padding:12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+        <div><b>Tháng:</b> <select onchange="window._mSel=this.value;renderExtendedTab('tab-month')" style="padding:4px 8px;border-radius:6px;font-weight:700;">${months.map(x => `<option value="${x}" ${x===m?'selected':''}>${x}</option>`).join('')}</select>
+        <span style="font-size:12px;color:#475569;margin-left:6px;">(Đã lưu <b>${d.daysCount}</b> ngày: ${d.daysList.join(', ')})</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" onclick="window._mCat='ovT';renderExtendedTab('tab-month')" class="btn ${cat==='ovT'?'btn-blue':'btn-light'}">Quá tải trạm (${d.ovT.length})</button>
+          <button type="button" onclick="window._mCat='ovP';renderExtendedTab('tab-month')" class="btn ${cat==='ovP'?'btn-blue':'btn-light'}">Quá tải pha (${d.ovP.length})</button>
+          <button type="button" onclick="window._mCat='unb';renderExtendedTab('tab-month')" class="btn ${cat==='unb'?'btn-blue':'btn-light'}">Lệch pha ≥30% (${d.unb.length})</button>
+          <button type="button" onclick="window._mCat='vlt';renderExtendedTab('tab-month')" class="btn ${cat==='vlt'?'btn-blue':'btn-light'}">ĐA Cao/Thấp (${d.vlt.length})</button>
+        </div></div>
+        <table><thead><tr><th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>CS (kVA)</th><th>Pha</th><th>Số ngày VP</th><th>Tổng kỳ VP</th><th>% Tải trạm Max</th><th>% Tải pha Max</th><th>% Lệch pha Max</th><th>ĐA Max/Min</th></tr></thead>
+        <tbody>${arr.map((s, i) => `<tr><td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><b>${s.ten}</b></td><td>${s.cs}</td><td>${s.pha}</td>
+          <td class="val-red"><b>${cat==='ovT'?s.ovTD:cat==='ovP'?s.ovPD:cat==='unb'?s.unbD:s.vD}</b>/${s.days} ngày</td>
+          <td>${cat==='ovT'?s.ovTH:cat==='ovP'?s.ovPH:cat==='unb'?s.unbH:s.vD} kỳ</td>
+          <td class="${s.maxT>=100?'val-red':''}">${s.maxT}%</td><td class="${s.maxP>=100?'val-amber':''}">${s.maxP}%</td>
+          <td class="${s.maxL>=30?'val-red':''}">${s.maxL}%</td><td>${s.maxU}V / ${s.minU<900?s.minU+'V':'-'}</td></tr>`).join('') || '<tr><td colspan="11">Chưa có dữ liệu vi phạm tháng này</td></tr>'}</tbody></table>`;
+    }
+    else if (tabId === 'tab-compare') {
+      const m1 = months.includes(window._cM1) ? window._cM1 : months[0];
+      const m2 = months.includes(window._cM2) ? window._cM2 : (months[1] || months[0]);
+      const d1 = sumMonth(m1), d2 = sumMonth(m2);
+      const diffTxt = (a, b) => a === b ? '0 (Không đổi)' : (a > b ? `<span class="val-red">▲ +${a - b} trạm</span>` : `<span class="val-green">▼ ${a - b} trạm</span>`);
+      const items = [
+        ['Trạm quá tải toàn trạm (≥ 100%)', d1.ovT.length, d2.ovT.length],
+        ['Trạm quá tải pha (≥ 100%)', d1.ovP.length, d2.ovP.length],
+        ['Trạm lệch pha vượt ngưỡng (≥ 30%)', d1.unb.length, d2.unb.length],
+        ['Trạm điện áp Cao (≥240V) / Thấp (<198V)', d1.vlt.length, d2.vlt.length]
+      ];
+      const makeSel = (val, onChg) => {
+        const s = document.createElement('select');
+        s.style.cssText = 'padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;';
+        months.forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = 'Tháng ' + x; if (x === val) o.selected = true; s.appendChild(o); });
+        s.onchange = onChg;
+        return s;
+      };
+      const addRow = (tb, cells, isTh) => {
+        const tr = document.createElement('tr');
+        cells.forEach((c, idx) => {
+          const td = document.createElement(isTh ? 'th' : 'td');
+          if (!isTh && idx === 1) td.className = 'left';
+          if (c && c.nodeType) td.appendChild(c); else td.textContent = String(c);
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      };
+
+      wrap.innerHTML = '';
+      const bar = document.createElement('div');
+      bar.style.cssText = 'padding:12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
+      bar.append('Kỳ báo cáo: ', makeSel(m1, function() { window._cM1 = this.value; renderExtendedTab('tab-compare'); }), ' So với cùng kỳ: ', makeSel(m2, function() { window._cM2 = this.value; renderExtendedTab('tab-compare'); }));
+      const tbl = document.createElement('table'), thd = document.createElement('thead'), tbd = document.createElement('tbody');
+      addRow(thd, ['Stt', 'Chỉ tiêu vận hành', 'Tháng ' + m1 + ' (' + d1.daysCount + ' ngày)', 'Tháng ' + m2 + ' (' + d2.daysCount + ' ngày)', 'Tăng / Giảm'], true);
+      items.forEach((r, i) => {
+        const df = r[1] - r[2], sp = document.createElement('span');
+        sp.className = df > 0 ? 'val-red' : (df < 0 ? 'val-green' : '');
+        sp.textContent = df === 0 ? '0 (Không đổi)' : (df > 0 ? '▲ +' + df + ' trạm' : '▼ ' + df + ' trạm');
+        addRow(tbd, [i + 1, r[0], r[1] + ' trạm', r[2] + ' trạm', sp], false);
+      });
+      tbl.append(thd, tbd);
+      wrap.append(bar, tbl);
+    }
+    else if (tabId === 'tab-swap') {
+      const m = months.includes(window._sSel) ? window._sSel : months[0];
+      const d = sumMonth(m);
+      const minD = d.daysCount >= 2 ? 2 : 1;
+      const ovList = d.list.filter(x => x.ovTD >= minD && x.kva > 0).sort((a, b) => b.ovTD - a.ovTD || b.maxT - a.maxT);
+      const unList = d.list.filter(x => x.maxT > 0 && x.maxT <= 40 && x.kva > 0).sort((a, b) => a.maxT - b.maxT);
+      const used = new Set();
+      const rows = ovList.map(ov => {
+        const mt = unList.find(u => !used.has(u.ma) && u.pha === ov.pha && u.kva > ov.kva && (ov.maxT * (ov.kva / u.kva)) <= 85);
+        if (mt) used.add(mt.ma);
+        return { ov, mt, p1: mt ? Math.round(ov.maxT * (ov.kva / mt.kva)) : 0, p2: mt ? Math.round(mt.maxT * (mt.kva / ov.kva)) : 0 };
+      }).filter(p => !q || p.ov.ma.toLowerCase().includes(q) || p.ov.ten.toLowerCase().includes(q));
+
+      wrap.innerHTML = '';
+      const bar = document.createElement('div');
+      bar.style.cssText = 'padding:12px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+      const info = document.createElement('div');
+      info.textContent = 'Đề xuất hoán chuyển MBA — Tháng ' + m + ' (' + ovList.length + ' trạm quá tải liên tục & ' + unList.length + ' trạm non tải ≤ 40%)';
+      info.style.fontWeight = '700';
+      const sel = document.createElement('select');
+      sel.style.cssText = 'padding:4px 8px;border-radius:6px;font-weight:700;';
+      months.forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = 'Tháng ' + x; if (x === m) o.selected = true; sel.appendChild(o); });
+      sel.onchange = function() { window._sSel = this.value; renderExtendedTab('tab-swap'); };
+      bar.append(info, sel);
+
+      const tbl = document.createElement('table'), thd = document.createElement('thead'), tbd = document.createElement('tbody');
+      const trH = document.createElement('tr');
+      ['Stt', 'Trạm quá tải liên tục', 'CS & Tải Max', 'Trạm non tải đề xuất hoán chuyển', 'CS & Tải Max', 'Dự kiến sau hoán chuyển'].forEach(t => {
+        const th = document.createElement('th'); th.textContent = t; trH.appendChild(th);
+      });
+      thd.appendChild(trH);
+
+      if (!rows.length) {
+        const tr = document.createElement('tr'), td = document.createElement('td');
+        td.colSpan = 6; td.textContent = 'Không có trạm quá tải liên tục trong tháng này';
+        tr.appendChild(td); tbd.appendChild(tr);
+      } else {
+        rows.forEach((p, i) => {
+          const tr = document.createElement('tr');
+          const cells = [
+            String(i + 1),
+            p.ov.ma + ' — ' + p.ov.ten,
+            p.ov.cs + ' kVA (' + p.ov.pha + 'P) | Max: ' + p.ov.maxT + '% (' + p.ov.ovTD + ' ngày)',
+            p.mt ? (p.mt.ma + ' — ' + p.mt.ten) : 'Chưa có trạm non tải cùng pha phù hợp — Đề xuất nâng CS từ kho',
+            p.mt ? (p.mt.cs + ' kVA (' + p.mt.pha + 'P) | Max: ' + p.mt.maxT + '%') : '-',
+            p.mt ? ('Trạm 1: ' + p.ov.maxT + '% → ' + p.p1 + '% | Trạm 2: ' + p.mt.maxT + '% → ' + p.p2 + '%') : 'Cần cấp mới MBA lớn hơn'
+          ];
+          cells.forEach((txt, idx) => {
+            const td = document.createElement('td');
+            if (idx === 1 || idx === 3) td.className = 'left';
+            if (idx === 2) td.className = 'val-red';
+            if (idx === 4 && p.mt) td.className = 'val-green';
+            td.textContent = txt;
+            tr.appendChild(td);
+          });
+          tbd.appendChild(tr);
+        });
+      }
+      tbl.append(thd, tbd);
+      wrap.append(bar, tbl);
+    }
   };
 
-  window.importArchiveBackup = function(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (data.archive) {
-          const merged = Object.assign({}, loadArchive(), data.archive);
+  const tabBar = document.querySelector('.tabs');
+  if (tabBar && !document.getElementById('btn-tab-month')) {
+    [['tab-month', '📊 Tổng hợp tháng'], ['tab-compare', '📈 So sánh cùng kỳ'], ['tab-swap', '🔄 Đề xuất hoán chuyển']].forEach(([id, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'btn-' + id; b.className = 'tab-btn'; b.textContent = label;
+      b.onclick = function() { if (typeof switchTab === 'function') switchTab(id, this); renderExtendedTab(id); };
+      tabBar.appendChild(b);
+    });
+  }
+})();
+</script>
 
 </body>
 </html>
