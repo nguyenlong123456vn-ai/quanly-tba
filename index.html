@@ -620,19 +620,21 @@
         const idxIb = findCol(['ib', 'i_b', 'i2', 'dòng điện pha b', 'dòng điện b', 'dong dien b']);
         const idxIc = findCol(['ic', 'i_c', 'i3', 'dòng điện pha c', 'dòng điện c', 'dong dien c']);
 
-        // Tự động nhận diện cột xen kẽ (Ua, Ia, Ub, Ib, Uc, Ic) từ dữ liệu thực tế
+               // Tự động nhận diện cột xen kẽ (Ua, Ia, Ub, Ib, Uc, Ic) từ dữ liệu thực tế
         let isInterleaved = false;
         if (idxUa === -1 || idxIa === -1) {
-          for (let k = 1; k < Math.min(lines.length, 15); k++) {
+          for (let k = 1; k < Math.min(lines.length, 30); k++) {
             const c = splitRow(lines[k]);
             const tIdx = c.findIndex(x => x.includes('/') && x.includes(':'));
             if (tIdx !== -1 && c.length >= tIdx + 12) {
               const v6 = parseFloat(String(c[tIdx + 6]).replace(',', '.')) || 0;
-              const v8 = parseFloat(String(c[tIdx + 8]).replace(',', '.')) || 0;
-              if (v6 > 180 && v8 > 180) { isInterleaved = true; break; }
+              const v7 = parseFloat(String(c[tIdx + 7]).replace(',', '.')) || 0;
+              // +6 là Điện áp (> 180V) và ngay kế bên +7 là Dòng điện (< 180A) => file xếp xen kẽ U-I-U-I-U-I
+              if (v6 > 180 && v7 < 180) { isInterleaved = true; break; }
             }
           }
         }
+
 
         const catalog = JSON.parse(localStorage.getItem('tba_pmt_congsuat_dinhmuc_v1') || '{}');
         const parsed = [];
