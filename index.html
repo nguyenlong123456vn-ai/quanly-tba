@@ -673,7 +673,7 @@
   function parseRowsToCatalog(rows) {
     const current = loadCatalog();
     let count = 0;
-    for (let i = 1; i < rows.length; i++) {
+    for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       if (!r || r.length < 5) continue;
       const maTram = String(r[1] || '').trim();
@@ -682,6 +682,7 @@
       const congSuat = String(r[4] || '').trim();
       const dm = parseFloat(String(r[5] || '0').replace(',', '.')) || 0;
       const pha = parseInt(r[6], 10) || 3;
+
       if (!maDiemDo || !maDiemDo.startsWith('PB')) continue;
       current[maDiemDo] = { maTram, maDiemDo, tenTram, congSuat, dm, pha };
       if (maTram) current[maTram] = current[maDiemDo];
@@ -690,10 +691,10 @@
     if (count > 0) {
       saveCatalog(current);
       alert('Đã cập nhật thành công ' + count + ' trạm từ file Công suất & Định mức!');
-      const inpCode = getModalInputs()[0];
-      if (inpCode && inpCode.value) autoFillFromCatalog(inpCode.value);
+      const f = getPopupFields();
+      if (f.ma && f.ma.value) autoFillFromCatalog(f.ma.value);
     } else {
-      alert('Không đọc được dữ liệu. Vui lòng kiểm tra file đúng cột: Stt, Mã trạm, Mã điểm đo, Tên Trạm, Công suất, ĐM, Pha.');
+      alert('Không đọc được dữ liệu. Kiểm tra file đúng cột: Stt, Mã trạm, Mã điểm đo, Tên Trạm, Công suất, ĐM, Pha.');
     }
   }
 
@@ -719,46 +720,67 @@
         };
         reader.readAsArrayBuffer(file);
       };
-      if (typeof XLSX !== 'undefined') runXlsx();
-      else {
+      if (typeof XLSX !== 'undefined') {
+        runXlsx();
+      } else {
         const sc = document.createElement('script');
         sc.src = 'https://sheetjs.com';
         sc.onload = runXlsx;
+        sc.onerror = function() {
+          alert('Không tải được bộ đọc Excel. Bạn có thể lưu file Excel sang dạng CSV (UTF-8) rồi nạp lại nhé!');
+        };
         document.head.appendChild(sc);
       }
     }
   }
 
-  function getModalInputs() {
-    const allInputs = Array.from(document.querySelectorAll('input'));
-    const codeInp = allInputs.find(el => el.value && el.value.trim().startsWith('PB0909') && el.offsetParent !== null);
-    if (!codeInp) return [];
-    let box = codeInp.parentElement;
-    while (box && box !== document.body) {
-      const inputs = Array.from(box.querySelectorAll('input'));
-      if (inputs.length >= 10) return inputs;
-      box = box.parentElement;
+  function getPopupFields() {
+    const labels = Array.from(document.querySelectorAll('label, div, span'));
+    const maLabel = labels.find(el => el.children.length === 0 && el.textContent.trim() === 'Mã điểm đo');
+    if (!maLabel) return {};
+
+    let modal = maLabel.parentElement;
+    while (modal && modal !== document.body) {
+      if (modal.textContent.includes('NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H')) break;
+      modal = modal.parentElement;
     }
-    return [];
+    if (!modal || modal === document.body) return {};
+
+    const findInputNear = (text) => {
+      const lb = Array.from(modal.querySelectorAll('label, div, span')).find(
+        el => el.children.length === 0 && el.textContent.trim().includes(text)
+      );
+      if (!lb) return null;
+      return lb.parentElement.querySelector('input:not([type="file"])');
+    };
+
+    return {
+      modal,
+      ma: findInputNear('Mã điểm đo'),
+      ten: findInputNear('Tên điểm đo'),
+      cs: findInputNear('Công suất'),
+      dm: findInputNear('Định mức'),
+      pha: findInputNear('Số pha')
+    };
   }
 
   function autoFillFromCatalog(rawCode) {
     const code = String(rawCode || '').trim().toUpperCase();
     const spec = loadCatalog()[code];
-    const inputs = getModalInputs();
-    if (spec && inputs.length >= 5) {
-      inputs[1].value = spec.tenTram;
-      inputs[2].value = spec.congSuat;
-      inputs[3].value = spec.dm;
-      inputs[4].value = spec.pha;
+    const f = getPopupFields();
+    if (spec && f.ma) {
+      if (f.ten) f.ten.value = spec.tenTram;
+      if (f.cs)  f.cs.value = spec.congSuat;
+      if (f.dm)  f.dm.value = spec.dm;
+      if (f.pha) f.pha.value = spec.pha;
     }
   }
 
   function injectCatalogBar() {
-    const inputs = getModalInputs();
-    if (inputs.length < 5 || document.getElementById('pmtCatalogBar')) return;
+    const f = getPopupFields();
+    if (!f.ma || document.getElementById('pmtCatalogBar')) return;
 
-    const codeWrapper = inputs[0].parentElement;
+    const codeWrapper = f.ma.parentElement;
     const bar = document.createElement('div');
     bar.id = 'pmtCatalogBar';
     bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
@@ -782,10 +804,12 @@
       e.target.value = '';
     });
 
-    inputs[0].addEventListener('input', function() { autoFillFromCatalog(this.value); });
-    inputs[0].addEventListener('change', function() { autoFillFromCatalog(this.value); });
+    f.ma.addEventListener('input', function() { autoFillFromCatalog(this.value); });
+    f.ma.addEventListener('change', function() { autoFillFromCatalog(this.value); });
 
-    autoFillFromCatalog(inputs[0].value);
+    if (f.ma.value && f.ma.value.trim().startsWith('PB')) {
+      autoFillFromCatalog(f.ma.value);
+    }
   }
 
   setInterval(injectCatalogBar, 400);
