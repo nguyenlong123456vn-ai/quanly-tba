@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCMS - QUẢN LÝ VẬN HÀNH TBA - ĐL PHƯỚC MỸ TRUNG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); color: #fff; }
+
+    /* Màn hình đăng nhập */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; padding: 16px; }
+    .login-card { background: #fff; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); width: 100%; max-width: 420px; overflow: hidden; }
+    .login-top { padding: 24px; text-align: center; }
+    .logo-circle { width: 64px; height: 64px; background: #fff; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #dc2626; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+    .login-top h1 { font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .login-top p { font-size: 12px; color: #bfdbfe; margin-top: 4px; }
+    .login-body { padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .input-ctrl { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; }
+    .input-ctrl:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,0.15); }
+    .btn-primary { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-quick { width: 100%; background: #059669; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
+    .btn-quick:hover { background: #047857; }
+    .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+
+    /* Giao diện chính */
+    .navbar { padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .nav-inner { max-width: 1380px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 40px; height: 40px; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #dc2626; font-weight: bold; }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 12px; color: #bfdbfe; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-user { background: rgba(15,23,42,0.5); border: 1px solid #60a5fa; padding: 5px 12px; border-radius: 6px; font-size: 12px; }
+    .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-logout { background: #dc2626; color: #fff; text-decoration: none; }
+
+    .container { max-width: 1380px; margin: 0 auto; padding: 18px; }
+    .card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 14px 16px; margin-bottom: 16px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-excel { background: #059669; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-block; }
+    .btn-calc { background: #0284c7; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-dark { background: #334155; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-light { background: #f1f5f9; color: #334155; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid #cbd5e1; cursor: pointer; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card { background: #fff; padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; border-left: 5px solid #2563eb; }
+    .kpi-card.red { border-left-color: #dc2626; }
+    .kpi-card.amber { border-left-color: #d97706; }
+    .kpi-card.purple { border-left-color: #7c3aed; }
+    .kpi-card.green { border-left-color: #059669; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 3px; color: #0f172a; }
+    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 2px solid #cbd5e1; padding-bottom: 8px; }
+    .tab-btn { padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #003366; color: #fff; border-color: #003366; }
+
+    /* Bảng dữ liệu */
+    .table-wrap { overflow-x: auto; background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: #f8fafc; color: #334155; font-size: 11px; text-transform: uppercase; padding: 10px 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover { background: #f8fafc; }
+    .text-center { text-align: center; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; font-weight: 600; color: #1e3a8a; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-purple { background: #f3e8ff; color: #6b21a8; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .btn-edit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 4px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+    /* Formula & Calc Box */
+    .formula-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 14px; font-size: 12px; color: #334155; margin-bottom: 14px; }
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 500px; padding: 20px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="evn-header login-top">
+        <div class="logo-circle">⚡</div>
+        <h1>Hệ Thống Quản Lý Lưới Điện - TBA</h1>
+        <p>ĐIỆN LỰC PHƯỚC MỸ TRUNG • GIÁM SÁT TẢI & ĐIỆN ÁP</p>
+      </div>
+      <div class="login-body">
+        <div id="login-error" class="alert-err hidden"></div>
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="username" class="input-ctrl" value="admin" />
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" class="input-ctrl" value="123456" />
+        </div>
+        <a href="#dashboard" id="btn-login-submit" class="btn-primary">Đăng nhập hệ thống</a>
+        <a href="#quick" id="btn-quick-submit" class="btn-quick">⚡ Vào nhanh Tổ QLVH (Không cần nhập lại)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN CHÍNH -->
+  <div id="app-screen" class="hidden">
+    <header class="evn-header navbar">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-icon">⚡</div>
+          <div>
+            <h1>HỆ THỐNG QUẢN LÝ VẬN HÀNH TBA - ĐL PHƯỚC MỸ TRUNG</h1>
+            <p>Quá tải Ngày/Tháng • Điện áp Cao/Thấp • Cân pha & Nhật ký Tổ QLVH</p>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <span class="badge-user">👤 <span id="current-user-label">QLVH_PMT</span></span>
+          <a href="#logout" id="btn-logout-link" class="btn-sm btn-logout">Đăng xuất</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Thanh công cụ -->
+      <div class="card toolbar">
+        <div class="btn-group">
+          <label class="btn-excel">
+            📂 Nạp file CSV (MDAS / BANG_TONG_HOP)
+            <input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" />
+          </label>
+          <button type="button" id="btn-toggle-calc" class="btn-calc">🧮 Máy tính % Tải & Lệch pha</button>
+          <button type="button" id="btn-export" class="btn-dark">📥 Xuất CSV bảng hiện tại</button>
+          <button type="button" id="btn-reset" class="btn-light">🔄 Nạp dữ liệu mẫu</button>
+        </div>
+        <div style="font-size:12px;color:#047857;font-weight:600;">✔ Tự động tính % Tải & % Lệch pha chuẩn EVN</div>
+      </div>
+
+      <!-- Máy tính nhanh & Công thức -->
+      <div id="calc-panel" class="card hidden">
+        <div class="formula-box">
+          <strong>📐 Công thức chuẩn áp dụng trong hệ thống:</strong><br/>
+          • <b>Dòng định mức MBA 3 pha (0.4kV):</b> I<sub>đm</sub> = S<sub>đm</sub> (kVA) / (√3 × 0.4) ≈ S<sub>đm</sub> × 1.4434 (A)<br/>
+          • <b>% Tải trạm:</b> %Tải = (S<sub>đo</sub> / S<sub>đm</sub>) × 100% &nbsp;|&nbsp; hoặc tính theo pha cao nhất: %Tải<sub>max</sub> = [max(I<sub>A</sub>, I<sub>B</sub>, I<sub>C</sub>) / I<sub>đm</sub>] × 100%<br/>
+          • <b>% Lệch pha:</b> I<sub>tb</sub> = (I<sub>A</sub> + I<sub>B</sub> + I<sub>C</sub>) / 3 &nbsp;→&nbsp; %Lệch pha = [max(|I<sub>A</sub>−I<sub>tb</sub>|, |I<sub>B</sub>−I<sub>tb</sub>|, |I<sub>C</sub>−I<sub>tb</sub>|) / I<sub>tb</sub>] × 100%
+        </div>
+        <div style="font-size:13px;font-weight:700;color:#002b5c;">Nhập thử thông số đo thực tế để tính nhanh:</div>
+        <div class="calc-grid">
+          <div><label style="font-size:11px;font-weight:600;">Công suất S<sub>đm</sub> (kVA)</label><input type="number" id="c-sdm" class="input-ctrl" value="50" /></div>
+          <div><label style="font-size:11px;font-weight:600;">Dòng pha A - I<sub>A</sub> (A)</label><input type="number" id="c-ia" class="input-ctrl" value="82" /></div>
+          <div><label style="font-size:11px;font-weight:600;">Dòng pha B - I<sub>B</sub> (A)</label><input type="number" id="c-ib" class="input-ctrl" value="65" /></div>
+          <div><label style="font-size:11px;font-weight:600;">Dòng pha C - I<sub>C</sub> (A)</label><input type="number" id="c-ic" class="input-ctrl" value="54" /></div>
+        </div>
+        <div id="calc-result" style="margin-top:12px;padding:10px;background:#eff6ff;border-radius:8px;font-size:13px;font-weight:600;color:#1e3a8a;"></div>
+      </div>
+
+      <!-- Thẻ KPI Tổng hợp -->
+      <div class="kpi-grid">
+        <div class="kpi-card red">
+          <div class="kpi-title">Quá tải trong ngày (≥100%)</div>
+          <div id="kpi-ov-day" class="kpi-val">0 trạm</div>
+          <div id="kpi-ov-day-sub" class="kpi-sub">Tổng 0 lần vượt ngưỡng</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-title">Điện áp Cao / Thấp ngày</div>
+          <div id="kpi-v-day" class="kpi-val">0 trạm</div>
+          <div id="kpi-v-day-sub" class="kpi-sub">Cao ≥240V | Thấp &lt;198V</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-title">Quá tải trong tháng (Max)</div>
+          <div id="kpi-ov-month" class="kpi-val">0 trạm</div>
+          <div id="kpi-ov-month-sub" class="kpi-sub">Lấy % tải max từng ngày</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Trạm lệch pha (≥15%)</div>
+          <div id="kpi-unb" class="kpi-val">0 trạm</div>
+          <div id="kpi-unb-sub" class="kpi-sub">Cần cân pha hạ thế</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-title">Điện áp Cao/Thấp tháng</div>
+          <div id="kpi-v-month" class="kpi-val">0 trạm</div>
+          <div id="kpi-v-month-sub" class="kpi-sub">Theo dõi Umax / Umin (V)</div>
+        </div>
+      </div>
+
+      <!-- Thanh chọn 5 bảng chuyên đề -->
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-tab="OV_DAY">1. Quá tải trong ngày (Giờ)</button>
+        <button type="button" class="tab-btn" data-tab="V_DAY">2. Điện áp Cao/Thấp ngày</button>
+        <button type="button" class="tab-btn" data-tab="OV_MONTH">3. Tổng hợp Quá tải tháng</button>
+        <button type="button" class="tab-btn" data-tab="UNBALANCE">4. Tổng hợp Lệch pha</button>
+        <button type="button" class="tab-btn" data-tab="V_MONTH">5. Tổng hợp Điện áp tháng</button>
+      </div>
+
+      <!-- Tìm kiếm chung -->
+      <div class="card" style="padding:12px;">
+        <input type="text" id="search-input" class="input-ctrl" placeholder="🔍 Tìm nhanh theo Mã điểm đo, Mã TBA, Tên trạm, Công suất hoặc Trạng thái xử lý..." />
+      </div>
+
+      <!-- Bảng động theo Tab -->
+      <div class="table-wrap">
+        <table>
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal cập nhật xử lý -->
+  <div id="edit-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title" style="font-size:15px;font-weight:700;color:#1e3a8a;">Cập nhật xử lý Tổ QLVH</h3>
+        <button type="button" id="btn-close-x" style="background:none;border:none;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <input type="hidden" id="edit-id" />
+      <div class="form-group">
+        <label>Nguyên nhân / Đánh giá hiện trường</label>
+        <input type="text" id="edit-note" class="input-ctrl" />
+      </div>
+      <div class="form-group">
+        <label>Biện pháp thực hiện (Cân pha / Điều chỉnh nấc / NCS)</label>
+        <textarea id="edit-action" rows="2" class="input-ctrl"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Trạng thái tiến độ</label>
+        <select id="edit-status" class="input-ctrl">
+          <option value="Chưa xử lý">Chưa xử lý</option>
+          <option value="Đang xử lý">Đang xử lý</option>
+          <option value="Đã hoàn thành">Đã hoàn thành</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-modal" class="btn-light">Hủy</button>
+        <button type="button" id="btn-save-modal" class="btn-primary" style="width:auto;padding:8px 18px;">Lưu cập nhật</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var STORAGE_KEY = 'pmt_tba_ops_v5';
+    var currentTab = 'OV_DAY';
+    var stations = [];
+
+    function calcMetrics(s) {
+      var sdm = parseFloat(s.cong_suat) || 50;
+      var idm = sdm * 1.4434;
+      var ia = Number(s.ia) || 0, ib = Number(s.ib) || 0, ic = Number(s.ic) || 0;
+      var itb = (ia + ib + ic) / 3;
+      var maxDev = Math.max(Math.abs(ia - itb), Math.abs(ib - itb), Math.abs(ic - itb));
+      var unbPct = itb > 0 ? (maxDev / itb) * 100 : 0;
+      var maxI = Math.max(ia, ib, ic);
+      var loadFromI = idm > 0 ? (maxI / idm) * 100 : 0;
+      return {
+        idm: idm.toFixed(1),
+        itb: itb.toFixed(1),
+        unbPct: Number(unbPct.toFixed(1)),
+        calcLoadPct: Number(loadFromI.toFixed(1))
+      };
+    }
+
+    function getDefaultData() {
+      return [
+        {
+          ma_diem_do: 'DD0909000744', ma_tba: 'PB0909T000744001', ten_tba: 'Trạm trụ 10 NR Phước Lý 1', cong_suat: 50,
+          ia: 84, ib: 78, ic: 62,
+          ov_day_count: 4, ov_day_hours: '11:00, 18:30, 19:00, 19:30', ov_day_max: 116.4,
+          v_high_count: 0, v_low_count: 3, v_day_val: 193.5, v_day_hours: '18:30, 19:00, 19:30',
+          ov_month_days: 18, ov_month_max: 121.8, ov_month_type: 'Tái diễn',
+          v_month_type: 'Điện áp thấp (<198V)', v_month_val: 191.2, v_month_count: 14,
+          note: 'Phụ tải sinh hoạt + bơm tưới tăng cao giờ cao điểm', action: 'Lập phương án nâng công suất 50 lên 100 kVA', status: 'Đang xử lý'
+        },
+        {
+          ma_diem_do: 'DD0909000886', ma_tba: 'PB0909T000886001', ten_tba: 'Trạm trụ 03 NR Phú Thạnh', cong_suat: 25,
+          ia: 43, ib: 39, ic: 36,
+          ov_day_count: 5, ov_day_hours: '10:30, 11:00, 18:00, 18:30, 19:00', ov_day_max: 119.2,
+          v_high_count: 0, v_low_count: 2, v_day_val: 195.0, v_day_hours: '18:30, 19:00',
+          ov_month_days: 18, ov_month_max: 124.5, ov_month_type: 'Tái diễn',
+          v_month_type: 'Điện áp thấp (<198V)', v_month_val: 194.0, v_month_count: 9,
+          note: 'Trạm 25kVA mang tải vượt định mức liên tục', action: 'Đề xuất nâng công suất trạm', status: 'Chưa xử lý'
+        },
+        {
+          ma_diem_do: 'DD0909001015', ma_tba: 'PB0909T001015001', ten_tba: 'Trạm trụ 20 NR Phú Quới', cong_suat: 50,
+          ia: 86, ib: 61, ic: 52,
+          ov_day_count: 3, ov_day_hours: '18:30, 19:00, 20:00', ov_day_max: 119.1,
+          v_high_count: 0, v_low_count: 0, v_day_val: 212.0, v_day_hours: '-',
+          ov_month_days: 18, ov_month_max: 122.0, ov_month_type: 'Tái diễn',
+          v_month_type: 'Bình thường', v_month_val: 208.5, v_month_count: 0,
+          note: 'Lệch pha cao (Pha A mang tải lớn)', action: 'Cân pha lưới hạ thế chuyển tải pha A sang pha C', status: 'Đang xử lý'
+        },
+        {
+          ma_diem_do: 'DD0909000412', ma_tba: 'PB0909T000412001', ten_tba: 'Trạm trụ 05 Ấp Bình An', cong_suat: 37.5,
+          ia: 38, ib: 36, ic: 35,
+          ov_day_count: 0, ov_day_hours: '-', ov_day_max: 70.2,
+          v_high_count: 4, v_low_count: 0, v_day_val: 244.8, v_day_hours: '01:00, 02:00, 03:00, 13:30',
+          ov_month_days: 0, ov_month_max: 78.5, ov_month_type: 'Bình thường',
+          v_month_type: 'Điện áp cao (≥240V)', v_month_val: 246.2, v_month_count: 19,
+          note: 'Điện áp cao vào giờ thấp điểm đêm và trưa (điện mặt trời mái nhà)', action: 'Chuyển nấc phân áp MBA giảm điện áp đầu ra', status: 'Chưa xử lý'
+        },
+        {
+          ma_diem_do: 'DD0909000529', ma_tba: 'PB0909T000529001', ten_tba: 'Trạm trụ 12 Hòa Nghĩa', cong_suat: 50,
+          ia: 75, ib: 52, ic: 48,
+          ov_day_count: 2, ov_day_hours: '19:00, 19:30', ov_day_max: 103.9,
+          v_high_count: 0, v_low_count: 1, v_day_val: 196.8, v_day_hours: '19:30',
+          ov_month_days: 4, ov_month_max: 106.5, ov_month_type: 'Quá tải mới',
+          v_month_type: 'Điện áp thấp (<198V)', v_month_val: 196.8, v_month_count: 3,
+          note: 'Mới phát sinh quá tải & lệch pha trong tháng', action: 'Kiểm tra cân pha nhánh rẽ số 2', status: 'Chưa xử lý'
+        }
+      ];
+    }
+
+    function loadData() {
+      var saved = null;
+      try { saved = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+      stations = saved ? JSON.parse(saved) : getDefaultData();
+      updateKPIs();
+      renderTable();
+    }
+
+    function persistData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stations)); } catch (e) {}
+    }
+
+    function updateKPIs() {
+      var ovDayList = stations.filter(function(s) { return (s.ov_day_count || 0) > 0 || (s.ov_day_max || 0) >= 100; });
+      var ovDayHits = ovDayList.reduce(function(sum, s) { return sum + (Number(s.ov_day_count) || 1); }, 0);
+
+      var vDayList = stations.filter(function(s) { return (s.v_high_count || 0) > 0 || (s.v_low_count || 0) > 0; });
+      var vHighHits = vDayList.reduce(function(sum, s) { return sum + (Number(s.v_high_count) || 0); }, 0);
+      var vLowHits = vDayList.reduce(function(sum, s) { return sum + (Number(s.v_low_count) || 0); }, 0);
+
+      var ovMonthList = stations.filter(function(s) { return (s.ov_month_max || 0) >= 100 || (s.ov_month_days || 0) > 0; });
+      var unbList = stations.filter(function(s) { return calcMetrics(s).unbPct >= 15; });
+      var vMonthList = stations.filter(function(s) { return (s.v_month_count || 0) > 0 || (s.v_month_val >= 240) || (s.v_month_val > 0 && s.v_month_val < 198); });
+
+      document.getElementById('kpi-ov-day').textContent = ovDayList.length + ' trạm';
+      document.getElementById('kpi-ov-day-sub').textContent = 'Tổng ' + ovDayHits + ' lần quá tải trong ngày';
+
+      document.getElementById('kpi-v-day').textContent = vDayList.length + ' trạm';
+      document.getElementById('kpi-v-day-sub').textContent = 'Cao ≥240V: ' + vHighHits + ' lần | Thấp <198V: ' + vLowHits + ' lần';
+
+      document.getElementById('kpi-ov-month').textContent = ovMonthList.length + ' trạm';
+      document.getElementById('kpi-unb').textContent = unbList.length + ' trạm';
+      document.getElementById('kpi-v-month').textContent = vMonthList.length + ' trạm';
+    }
+
+    function renderTable() {
+      var q = (document.getElementById('search-input').value || '').toLowerCase();
+      var thead = document.getElementById('table-head');
+      var tbody = document.getElementById('table-body');
+
+      var baseCols = '<th>Mã điểm đo</th><th>Mã TBA</th><th>Tên Trạm Biến Áp</th><th class="text-center">Công suất (kVA)</th>';
+
+      if (currentTab === 'OV_DAY') {
+        thead.innerHTML = '<tr>' + baseCols +
+          '<th class="text-center">% Tải Max ngày</th><th class="text-center">Số lần ≥100%</th><th>Khung giờ quá tải tương ứng</th><th>Biện pháp Tổ QLVH</th><th class="text-center">Thao tác</th></tr>';
+        var list = stations.filter(function(s) {
+          var match = (s.ma_diem_do + ' ' + s.ma_tba + ' ' + s.ten_tba + ' ' + s.status).toLowerCase().indexOf(q) > -1;
+          return match && ((s.ov_day_count || 0) > 0 || (s.ov_day_max || 0) >= 100);
+        });
+        tbody.innerHTML = list.map(function(s) {
+          return '<tr>' +
+            '<td class="mono">' + s.ma_diem_do + '</td><td class="mono">' + s.ma_tba + '</td>' +
+            '<td style="font-weight:600;">' + s.ten_tba + '</td><td class="text-center">' + s.cong_suat + '</td>' +
+            '<td class="text-center"><span class="badge b-red">' + s.ov_day_max + '%</span></td>' +
+            '<td class="text-center" style="font-weight:700;color:#dc2626;">' + s.ov_day_count + ' lần</td>' +
+            '<td style="font-family:Consolas,monospace;font-size:12px;">' + (s.ov_day_hours || '-') + '</td>' +
+            '<td style="font-size:12px;">' + (s.action || '-') + ' <span class="badge b-blue">' + s.status + '</span></td>' +
+            '<td class="text-center"><button type="button" data-id="' + s.ma_tba + '" class="btn-edit">Sửa</button></td></tr>';
+        }).join('');
+      }
+      else if (currentTab === 'V_DAY') {
+        thead.innerHTML = '<tr>' + baseCols +
+          '<th class="text-center">Số lần Cao ≥240V</th><th class="text-center">Số lần Thấp &lt;198V</th><th class="text-center">Điện áp đo (V)</th><th>Thời gian xuất hiện</th><th class="text-center">Thao tác</th></tr>';
+        var list = stations.filter(function(s) {
+          var match = (s.ma_diem_do + ' ' + s.ma_tba + ' ' + s.ten_tba).toLowerCase().indexOf(q) > -1;
+          return match && ((s.v_high_count || 0) > 0 || (s.v_low_count || 0) > 0);
+        });
+        tbody.innerHTML = list.map(function(s) {
+          var vBadge = s.v_day_val >= 240 ? '<span class="badge b-red">' + s.v_day_val + ' V</span>' : '<span class="badge b-amber">' + s.v_day_val + ' V</span>';
+          return '<tr>' +
+            '<td class="mono">' + s.ma_diem_do + '</td><td class="mono">' + s.ma_tba + '</td>' +
+            '<td style="font-weight:600;">' + s.ten_tba + '</td><td class="text-center">' + s.cong_suat + '</td>' +
+            '<td class="text-center" style="font-weight:700;color:#dc2626;">' + (s.v_high_count || 0) + '</td>' +
+            '<td class="text-center" style="font-weight:700;color:#d97706;">' + (s.v_low_count || 0) + '</td>' +
+            '<td class="text-center">' + vBadge + '</td>' +
+            '<td style="font-family:Consolas,monospace;font-size:12px;">' + (s.v_day_hours || '-') + '</td>' +
+            '<td class="text-center"><button type="button" data-id="' + s.ma_tba + '" class="btn-edit">Sửa</button></td></tr>';
+        }).join('');
+      }
+      else if (currentTab === 'OV_MONTH') {
+        thead.innerHTML = '<tr>' + baseCols +
+          '<th class="text-center">% Tải Max tháng</th><th class="text-center">Số ngày ≥100%</th><th class="text-center">Phân loại</th><th>Nguyên nhân & Biện pháp</th><th class="text-center">Thao tác</th></tr>';
+        var list = stations.filter(function(s) {
+          var match = (s.ma_diem_do + ' ' + s.ma_tba + ' ' + s.ten_tba).toLowerCase().indexOf(q) > -1;
+          return match && ((s.ov_month_max || 0) >= 100 || (s.ov_month_days || 0) > 0);
+        });
+        tbody.innerHTML = list.map(function(s) {
+          var tClass = s.ov_month_type === 'Tái diễn' ? 'b-purple' : 'b-amber';
+          return '<tr>' +
+            '<td class="mono">' + s.ma_diem_do + '</td><td class="mono">' + s.ma_tba + '</td>' +
+            '<td style="font-weight:600;">' + s.ten_tba + '</td><td class="text-center">' + s.cong_suat + '</td>' +
+            '<td class="text-center"><span class="badge b-red">' + s.ov_month_max + '%</span></td>' +
+            '<td class="text-center" style="font-weight:700;">' + s.ov_month_days + ' ngày</td>' +
+            '<td class="text-center"><span class="badge ' + tClass + '">' + (s.ov_month_type || 'Quá tải') + '</span></td>' +
+            '<td style="font-size:12px;">' + (s.action || s.note || '-') + '</td>' +
+            '<td class="text-center"><button type="button" data-id="' + s.ma_tba + '" class="btn-edit">Sửa</button></td></tr>';
+        }).join('');
+      }
+      else if (currentTab === 'UNBALANCE') {
+        thead.innerHTML = '<tr>' + baseCols +
+          '<th class="text-center">I<sub>đm</sub> (A)</th><th class="text-center">I<sub>A</sub> / I<sub>B</sub> / I<sub>C</sub> (A)</th><th class="text-center">I<sub>tb</sub> (A)</th><th class="text-center">% Lệch pha</th><th>Biện pháp cân pha</th><th class="text-center">Thao tác</th></tr>';
+        var list = stations.filter(function(s) {
+          var match = (s.ma_diem_do + ' ' + s.ma_tba + ' ' + s.ten_tba).toLowerCase().indexOf(q) > -1;
+          return match && calcMetrics(s).unbPct >= 10;
+        });
+        tbody.innerHTML = list.map(function(s) {
+          var m = calcMetrics(s);
+          var uClass = m.unbPct >= 20 ? 'b-red' : 'b-amber';
+          return '<tr>' +
+            '<td class="mono">' + s.ma_diem_do + '</td><td class="mono">' + s.ma_tba + '</td>' +
+            '<td style="font-weight:600;">' + s.ten_tba + '</td><td class="text-center">' + s.cong_suat + '</td>' +
+            '<td class="text-center">' + m.idm + '</td>' +
+            '<td class="text-center" style="font-family:Consolas,monospace;">' + s.ia + ' / ' + s.ib + ' / ' + s.ic + '</td>' +
+            '<td class="text-center">' + m.itb + '</td>' +
+            '<td class="text-center"><span class="badge ' + uClass + '">' + m.unbPct + '%</span></td>' +
+            '<td style="font-size:12px;">' + (s.action || '-') + '</td>' +
+            '<td class="text-center"><button type="button" data-id="' + s.ma_tba + '" class="btn-edit">Sửa</button></td></tr>';
+        }).join('');
+      }
+      else if (currentTab === 'V_MONTH') {
+        thead.innerHTML = '<tr>' + baseCols +
+          '<th class="text-center">Loại cảnh báo</th><th class="text-center">Điện áp U<sub>max</sub>/U<sub>min</sub> (V)</th><th class="text-center">Số lần tháng</th><th>Biện pháp xử lý</th><th class="text-center">Thao tác</th></tr>';
+        var list = stations.filter(function(s) {
+          var match = (s.ma_diem_do + ' ' + s.ma_tba + ' ' + s.ten_tba).toLowerCase().indexOf(q) > -1;
+          return match && ((s.v_month_count || 0) > 0 || s.v_month_val >= 240 || (s.v_month_val > 0 && s.v_month_val < 198));
+        });
+        tbody.innerHTML = list.map(function(s) {
+          var vBadge = s.v_month_val >= 240 ? '<span class="badge b-red">' + s.v_month_val + ' V</span>' : '<span class="badge b-amber">' + s.v_month_val + ' V</span>';
+          return '<tr>' +
+            '<td class="mono">' + s.ma_diem_do + '</td><td class="mono">' + s.ma_tba + '</td>' +
+            '<td style="font-weight:600;">' + s.ten_tba + '</td><td class="text-center">' + s.cong_suat + '</td>' +
+            '<td class="text-center">' + (s.v_month_type || '-') + '</td>' +
+            '<td class="text-center">' + vBadge + '</td>' +
+            '<td class="text-center" style="font-weight:700;">' + (s.v_month_count || 0) + ' lần</td>' +
+            '<td style="font-size:12px;">' + (s.action || '-') + '</td>' +
+            '<td class="text-center"><button type="button" data-id="' + s.ma_tba + '" class="btn-edit">Sửa</button></td></tr>';
+        }).join('');
+      }
+    }
+
+    // Chuyển Tab
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    for (var i = 0; i < tabBtns.length; i++) {
+      tabBtns[i].onclick = function() {
+        for (var j = 0; j < tabBtns.length; j++) { tabBtns[j].className = 'tab-btn'; }
+        this.className = 'tab-btn active';
+        currentTab = this.getAttribute('data-tab');
+        renderTable();
+      };
+    }
+
+    // Máy tính nhanh
+    function runQuickCalc() {
+      var sdm = parseFloat(document.getElementById('c-sdm').value) || 50;
+      var ia = parseFloat(document.getElementById('c-ia').value) || 0;
+      var ib = parseFloat(document.getElementById('c-ib').value) || 0;
+      var ic = parseFloat(document.getElementById('c-ic').value) || 0;
+      var m = calcMetrics({ cong_suat: sdm, ia: ia, ib: ib, ic: ic });
+      document.getElementById('calc-result').innerHTML =
+        'Kết quả: I<sub>đm</sub> = <b>' + m.idm + ' A</b> &nbsp;|&nbsp; I<sub>tb</sub> = <b>' + m.itb + ' A</b> &nbsp;|&nbsp; ' +
+        '% Tải (theo pha max) = <span style="color:#dc2626;font-size:15px;">' + m.calcLoadPct + '%</span> &nbsp;|&nbsp; ' +
+        '% Lệch pha = <span style="color:#d97706;font-size:15px;">' + m.unbPct + '%</span>';
+    }
+    document.getElementById('btn-toggle-calc').onclick = function() {
+      var p = document.getElementById('calc-panel');
+      p.className = p.className.indexOf('hidden') > -1 ? 'card' : 'card hidden';
+      runQuickCalc();
+    };
+    ['c-sdm', 'c-ia', 'c-ib', 'c-ic'].forEach(function(id) {
+      document.getElementById(id).oninput = runQuickCalc;
+    });
+
+    // Modal sửa
+    document.getElementById('table-body').onclick = function(e) {
+      if (e.target && e.target.className && e.target.className.indexOf('btn-edit') > -1) {
+        var id = e.target.getAttribute('data-id');
+        var s = stations.find(function(x) { return x.ma_tba === id; });
+        if (!s) return;
+        document.getElementById('edit-id').value = s.ma_tba;
+        document.getElementById('modal-title').textContent = s.ma_tba + ' - ' + s.ten_tba;
+        document.getElementById('edit-note').value = s.note || '';
+        document.getElementById('edit-action').value = s.action || '';
+        document.getElementById('edit-status').value = s.status || 'Chưa xử lý';
+        document.getElementById('edit-modal').className = 'modal-backdrop';
+      }
+    };
+    function closeModal() { document.getElementById('edit-modal').className = 'modal-backdrop hidden'; }
+    document.getElementById('btn-close-x').onclick = closeModal;
+    document.getElementById('btn-cancel-modal').onclick = closeModal;
+    document.getElementById('btn-save-modal').onclick = function() {
+      var id = document.getElementById('edit-id').value;
+      var idx = stations.findIndex(function(x) { return x.ma_tba === id; });
+      if (idx > -1) {
+        stations[idx].note = document.getElementById('edit-note').value;
+        stations[idx].action = document.getElementById('edit-action').value;
+        stations[idx].status = document.getElementById('edit-status').value;
+        persistData();
+        closeModal();
+        renderTable();
+      }
+    };
+
+    document.getElementById('search-input').oninput = renderTable;
+    document.getElementById('btn-reset').onclick = function() {
+      if (confirm('Khôi phục dữ liệu mẫu?')) {
+        stations = getDefaultData();
+        persistData();
+        updateKPIs();
+        renderTable();
+      }
+    };
+
+    document.getElementById('btn-export').onclick = function() {
+      var header = 'Ma_Diem_Do,Ma_TBA,Ten_TBA,Cong_Suat_kVA,IA,IB,IC,Lech_Pha_Pct,Qua_Tai_Ngay_Lan,Gio_Qua_Tai,Tai_Max_Ngay_Pct,Dien_Ap_Cao_Lan,Dien_Ap_Thap_Lan,Dien_Ap_Do_V,Gio_Dien_Ap,Tai_Max_Thang_Pct,So_Ngay_Qua_Tai,Dien_Ap_Thang_V,Bien_Phap,Trang_Thai\n';
+      var rows = stations.map(function(s) {
+        var m = calcMetrics(s);
+        return '"' + s.ma_diem_do + '","' + s.ma_tba + '","' + s.ten_tba + '",' + s.cong_suat + ',' +
+          s.ia + ',' + s.ib + ',' + s.ic + ',' + m.unbPct + ',' +
+          s.ov_day_count + ',"' + s.ov_day_hours + '",' + s.ov_day_max + ',' +
+          s.v_high_count + ',' + s.v_low_count + ',' + s.v_day_val + ',"' + s.v_day_hours + '",' +
+          s.ov_month_max + ',' + s.ov_month_days + ',' + s.v_month_val + ',"' + (s.action || '') + '","' + (s.status || '') + '"';
+      }).join('\n');
+      var blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Bao_Cao_Van_Hanh_TBA_PMT.csv';
+      a.click();
+    };
+
+    // Đăng nhập & điều hướng
+    function showApp(user) {
+      document.getElementById('login-screen').className = 'hidden';
+      document.getElementById('app-screen').className = '';
+      document.getElementById('current-user-label').textContent = user;
+      loadData();
+    }
+    document.getElementById('btn-login-submit').onclick = function(e) {
+      e.preventDefault();
+      var u = (document.getElementById('username').value || 'admin').trim();
+      var p = (document.getElementById('password').value || '123456').trim();
+      if (p === '123456') { showApp(u.toUpperCase()); }
+      else {
+        var err = document.getElementById('login-error');
+        err.textContent = 'Mật khẩu mặc định là 123456';
+        err.className = 'alert-err';
+      }
+    };
+    document.getElementById('btn-quick-submit').onclick = function(e) {
+      e.preventDefault();
+      showApp('QLVH_PMT');
+    };
+    document.getElementById('btn-logout-link').onclick = function(e) {
+      e.preventDefault();
+      document.getElementById('app-screen').className = 'hidden';
+      document.getElementById('login-screen').className = '';
+    };
+  </script>
+</body>
+</html>
