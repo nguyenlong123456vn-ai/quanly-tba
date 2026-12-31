@@ -841,7 +841,7 @@
     if (typeof recomputeAll === 'function') recomputeAll();
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
+   document.addEventListener('DOMContentLoaded', function() {
     const inMa = document.getElementById('in-ma');
     if (!inMa || document.getElementById('pmtCatalogBar')) return;
     const total = Object.keys(loadCatalog()).filter(k => k.startsWith('PB')).length;
@@ -852,12 +852,26 @@
       '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📂 Cập nhật file Công suất/ĐM (.csv)<input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput"></label>';
     inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
 
+    // Xóa các giá trị số giả mặc định trong form nhập tay để tránh bấm nhầm
+    ['in-ma', 'in-ten', 'in-cs', 'in-idm', 'in-pha', 'in-time', 'in-ua', 'in-ub', 'in-uc', 'in-ia', 'in-ib', 'in-ic'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+
     document.getElementById('pmtCatalogFileInput').addEventListener('change', function(e) {
       handleCatalogCSV(e.target.files[0]);
       e.target.value = '';
     });
-    inMa.addEventListener('input', function() { autoFillAddModal(this.value); });
-    if (inMa.value) autoFillAddModal(inMa.value);
+
+    inMa.addEventListener('input', function() {
+      autoFillAddModal(this.value);
+      // Nếu là trạm 1 pha (pha = 2) thì tự động đưa Uc và Ic về 0
+      const phaVal = Number(document.getElementById('in-pha')?.value);
+      if (phaVal === 2) {
+        if (document.getElementById('in-uc')) document.getElementById('in-uc').value = 0;
+        if (document.getElementById('in-ic')) document.getElementById('in-ic').value = 0;
+      }
+    });
   });
 })();
 </script>
