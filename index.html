@@ -1435,6 +1435,44 @@
   setTimeout(setupCustomColoredCalendar, 500);
 })();
 </script>
+<script>
+(function() {
+  const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
+  const ARCHIVE_KEY = 'tba_pmt_monthly_archive_v1';
+
+  // Tự động đồng bộ lại Công suất & Định mức mới nhất mỗi khi chuyển ngày trên lịch
+  let lastCheckedSig = '';
+  setInterval(function() {
+    if (typeof rawRows === 'undefined' || !rawRows.length) return;
+    const cat = JSON.parse(localStorage.getItem(CATALOG_KEY) || '{}');
+    if (!Object.keys(cat).length) return;
+
+    const sig = rawRows.length + '_' + rawRows[0].datePart + '_' + Object.keys(cat).length;
+    if (sig === lastCheckedSig) return;
+    lastCheckedSig = sig;
+
+    let changed = false;
+    rawRows = rawRows.map(function(r) {
+      const spec = cat[r.ma];
+      if (spec && (String(r.cs) !== String(spec.congSuat) || Number(r.idm) !== Number(spec.dm) || Number(r.so_pha) !== Number(spec.pha))) {
+        changed = true;
+        return window.calcMetrics ? window.calcMetrics({
+          ...r,
+          ten: spec.tenTram || r.ten,
+          cs: spec.congSuat,
+          idm: Number(spec.dm),
+          so_pha: Number(spec.pha)
+        }) : r;
+      }
+      return r;
+    });
+
+    if (changed && typeof recomputeAll === 'function') {
+      recomputeAll();
+    }
+  }, 500);
+})();
+</script>
 
 </body>
 </html>
