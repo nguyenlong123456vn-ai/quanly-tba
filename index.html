@@ -873,7 +873,56 @@
       }
     });
   });
+    // 1. Cố định Ngưỡng lệch pha (%) = 30 và tính lại ngay
+    const unbalInp = document.getElementById('unbalance-limit');
+    if (unbalInp) {
+      unbalInp.value = 30;
+      unbalInp.readOnly = true;
+      unbalInp.style.backgroundColor = '#f1f5f9';
+      unbalInp.style.fontWeight = '700';
+      unbalInp.title = 'Ngưỡng lệch pha cố định 30% theo quy định';
+    }
+
+    // 2. Nâng cấp ô Ngày báo cáo sang dạng lịch chọn ngày (Calendar Picker)
+    const reportInp = document.getElementById('report-date');
+    if (reportInp && !document.getElementById('report-date-picker')) {
+      const toISO = (dmy) => {
+        const p = String(dmy || '').trim().split('/');
+        return p.length === 3 ? `${p[2]}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}` : '';
+      };
+      const toDMY = (iso) => {
+        const p = String(iso || '').trim().split('-');
+        return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '';
+      };
+
+      const picker = document.createElement('input');
+      picker.type = 'date';
+      picker.id = 'report-date-picker';
+      picker.value = toISO(reportInp.value) || '2026-12-30';
+      picker.style.cssText = reportInp.style.cssText || 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;cursor:pointer;';
+
+      // Ẩn ô chữ cũ (vẫn giữ ngầm để mọi hàm lọc ngày hoạt động 100%)
+      reportInp.style.display = 'none';
+      reportInp.parentElement.insertBefore(picker, reportInp);
+
+      // Khi chọn ngày trên lịch -> cập nhật ô ngầm và lọc lại bảng ngay lập tức
+      picker.addEventListener('change', function() {
+        reportInp.value = toDMY(this.value);
+        reportInp.dispatchEvent(new Event('change', { bubbles: true }));
+        if (typeof recomputeAll === 'function') recomputeAll();
+      });
+
+      // Đồng bộ ngược lại nếu nạp file MDAS tự đổi ngày
+      setInterval(() => {
+        const isoNow = toISO(reportInp.value);
+        if (isoNow && picker.value !== isoNow) picker.value = isoNow;
+      }, 400);
+    }
+
+    if (typeof recomputeAll === 'function') recomputeAll();
+  });
 })();
+
 </script>
 </body>
 </html>
