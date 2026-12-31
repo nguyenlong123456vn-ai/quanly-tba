@@ -681,9 +681,64 @@
     loadDemoData();
 </script>
 
-<script>
 (function() {
   const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
+
+  // Chuẩn hóa hàm calcMetrics theo đúng 5 công thức Excel của ĐL Phước Mỹ Trung
+  window.calcMetrics = function(r) {
+    const ua = Number(r.ua) || 0;
+    const ub = Number(r.ub) || 0;
+    const uc = Number(r.uc) || 0;
+    const ia = Number(r.ia) || 0;
+    const ib = Number(r.ib) || 0;
+    const ic = Number(r.ic) || 0;
+    const idm = Number(r.idm) || 72;
+    const pha = Number(r.so_pha) || 3;
+
+    // 1. % Tải trạm = SUM(Ia,Ib,Ic) / (Iđm * Pha) * 100
+    const sumI = ia + ib + ic;
+    const pctTaiTram = (idm > 0 && pha > 0) ? Number(((sumI / (idm * pha)) * 100).toFixed(2)) : 0;
+
+    // 2. % Tải pha = MAX(Ia,Ib,Ic) / Iđm * 100
+    const maxI = Math.max(ia, ib, ic);
+    const pctTaiPha = idm > 0 ? Number(((maxI / idm) * 100).toFixed(2)) : 0;
+    let maxPhaName = 'A';
+    if (ib === maxI && ib > ia) maxPhaName = 'B';
+    if (ic === maxI && ic > ia && ic > ib) maxPhaName = 'C';
+
+    // 3. % Lệch pha = (MAX - MIN(>0)) / MAX * 100 (nếu có >= 2 pha > 0)
+    const posI = [ia, ib, ic].filter(v => v > 0);
+    let pctLechPha = 0;
+    if (posI.length >= 2) {
+      const mxI = Math.max(...posI);
+      const mnI = Math.min(...posI);
+      pctLechPha = mxI > 0 ? Number((((mxI - mnI) / mxI) * 100).toFixed(2)) : 0;
+    }
+
+    // 4. Điện áp TB (trung bình các pha > 0)
+    const posU = [ua, ub, uc].filter(v => v > 0);
+    const uTB = posU.length ? Number((posU.reduce((a, b) => a + b, 0) / posU.length).toFixed(2)) : 0;
+    const maxU = posU.length ? Math.max(...posU) : 0;
+    const minU = posU.length ? Math.min(...posU) : 0;
+
+    // 5. Trạng thái điện áp (Cao >= 240V, Thấp < 198V)
+    let uStatus = 'BT';
+    if (maxU >= 240) uStatus = 'Cao';
+    else if (minU > 0 && minU < 198) uStatus = 'Thấp';
+
+    const parts = String(r.time || '').trim().split(/\s+/);
+    const datePart = parts[0] || '';
+    const timePart = parts[1] || '';
+
+    return {
+      ...r,
+      ua, ub, uc, ia, ib, ic,
+      idm, so_pha: pha,
+      datePart, timePart,
+      pctTaiTram, pctTaiPha, maxPhaName,
+      pctLechPha, uTB, maxU, minU, uStatus
+    };
+  };
 
   function loadCatalog() {
     try { return JSON.parse(localStorage.getItem(CATALOG_KEY) || '{}'); }
@@ -739,23 +794,21 @@
       }
       if (count > 0) {
         saveCatalog(current);
-        // Cập nhật lại ngay toàn bộ dữ liệu đang hiển thị trên bảng nếu đã nạp MDAS
         if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
           rawRows = rawRows.map(r => {
             const spec = current[r.ma];
-            if (!spec) return r;
-            return calcMetrics({
+            return window.calcMetrics(spec ? {
               ...r,
               ten: spec.tenTram || r.ten,
               cs: spec.congSuat,
               idm: Number(spec.dm),
               so_pha: Number(spec.pha)
-            });
+            } : r);
           });
           if (typeof recomputeAll === 'function') recomputeAll();
         }
         autoFillAddModal(document.getElementById('in-ma')?.value);
-        alert('Đã cập nhật thành công ' + count + ' trạm từ file Công suất & Định mức!');
+        alert('Đã cập nhật thành công ' + count + ' trạm và tính lại toàn bộ % tải theo công thức chuẩn!');
       } else {
         alert('Không tìm thấy mã điểm đo (PB09...) trong file CSV.');
       }
@@ -771,6 +824,16 @@
     if (document.getElementById('in-cs'))  document.getElementById('in-cs').value = spec.congSuat;
     if (document.getElementById('in-idm')) document.getElementById('in-idm').value = spec.dm;
     if (document.getElementById('in-pha')) document.getElementById('in-pha').value = spec.pha;
+  }
+
+  // Tính lại ngay dữ liệu mẫu khi tải trang theo công thức chuẩn
+  if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
+    const cat = loadCatalog();
+    rawRows = rawRows.map(r => {
+      const spec = cat[r.ma];
+      return window.calcMetrics(spec ? { ...r, ten: spec.tenTram || r.ten, cs: spec.congSuat, idm: Number(spec.dm), so_pha: Number(spec.pha) } : r);
+    });
+    if (typeof recomputeAll === 'function') recomputeAll();
   }
 
   document.addEventListener('DOMContentLoaded', function() {
@@ -793,5 +856,8 @@
   });
 })();
 </script>
+</body>
+</html>
+
 </body>
 </html>
