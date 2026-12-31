@@ -4,158 +4,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PCMS - HỆ THỐNG QUẢN LÝ TRẠM BIẾN ÁP - ĐL PHƯỚC MỸ TRUNG</title>
-    <script src="https://tailwindcss.com"></script>
   <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
-  <link rel="stylesheet" href="https://cloudflare.com" />
   <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; }
-    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); color: #fff; }
+    
+    /* Màn hình đăng nhập */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; padding: 16px; }
+    .login-card { background: #fff; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); width: 100%; max-width: 420px; overflow: hidden; }
+    .login-top { padding: 24px; text-align: center; }
+    .logo-circle { width: 64px; height: 64px; background: #fff; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #dc2626; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+    .login-top h1 { font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .login-top p { font-size: 12px; color: #bfdbfe; margin-top: 4px; }
+    .login-body { padding: 24px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .input-ctrl { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
+    .input-ctrl:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,0.15); }
+    .login-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #475569; margin-bottom: 18px; }
+    .btn-primary { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: #1e40af; }
+    .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
+
+    /* Giao diện chính */
+    .navbar { padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .nav-inner { max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 40px; height: 40px; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #dc2626; font-weight: bold; }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 12px; color: #bfdbfe; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge-user { background: rgba(15,23,42,0.5); border: 1px solid #60a5fa; padding: 5px 12px; border-radius: 6px; font-size: 12px; }
+    .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-cloud { background: #1e40af; color: #fff; border: 1px solid #60a5fa; }
+    .btn-logout { background: #dc2626; color: #fff; }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    .card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 16px; margin-bottom: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-excel { background: #059669; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-block; }
+    .btn-excel:hover { background: #047857; }
+    .btn-dark { background: #334155; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-light { background: #f1f5f9; color: #334155; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid #cbd5e1; cursor: pointer; }
+    .status-pill { font-size: 12px; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 20px; font-weight: 500; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { background: #fff; padding: 16px; border-radius: 10px; border: 1px solid #e2e8f0; border-left: 5px solid #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .kpi-card.red { border-left-color: #dc2626; }
+    .kpi-card.amber { border-left-color: #d97706; }
+    .kpi-card.purple { border-left-color: #7c3aed; }
+    .kpi-card.green { border-left-color: #059669; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+    .kpi-card.red .kpi-val { color: #dc2626; }
+    .kpi-card.amber .kpi-val { color: #d97706; }
+    .kpi-card.purple .kpi-val { color: #7c3aed; }
+    .kpi-card.green .kpi-val { color: #047857; }
+
+    /* Bộ lọc */
+    .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+    @media (max-width: 768px) { .filter-grid { grid-template-columns: 1fr; } }
+
+    /* Bảng dữ liệu */
+    .table-wrap { overflow-x: auto; background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: #f8fafc; color: #334155; font-size: 11px; text-transform: uppercase; padding: 11px 10px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover { background: #f8fafc; }
+    .text-center { text-align: center; }
+    .col-t12 { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+    .col-t12-high { background: #fef2f2; color: #dc2626; font-weight: 700; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; font-weight: 600; color: #1e3a8a; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .badge-new { background: #fef3c7; color: #92400e; }
+    .badge-rec { background: #f3e8ff; color: #6b21a8; }
+    .badge-norm { background: #f1f5f9; color: #475569; }
+    .st-done { background: #dcfce7; color: #166534; }
+    .st-proc { background: #dbeafe; color: #1e40af; }
+    .st-wait { background: #f1f5f9; color: #475569; }
+    .btn-edit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-edit:hover { background: #dbeafe; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 480px; padding: 20px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   </style>
 </head>
-<body class="text-slate-800">
+<body>
 
   <!-- MÀN HÌNH ĐĂNG NHẬP -->
-  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-slate-900 p-4">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
-      <div class="evn-header p-6 text-center text-white">
-        <div class="w-16 h-16 bg-white rounded-full mx-auto flex items-center justify-center mb-3 shadow-md">
-          <i class="fa-solid fa-bolt text-3xl text-red-600"></i>
-        </div>
-        <h1 class="text-lg font-bold tracking-wide uppercase">Hệ Thống Quản Lý Lưới Điện - TBA</h1>
-        <p class="text-xs text-blue-200 mt-1">ĐIỆN LỰC PHƯỚC MỸ TRUNG • QUẢN LÝ VẬN HÀNH</p>
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="evn-header login-top">
+        <div class="logo-circle">⚡</div>
+        <h1>Hệ Thống Quản Lý Lưới Điện - TBA</h1>
+        <p>ĐIỆN LỰC PHƯỚC MỸ TRUNG • QUẢN LÝ VẬN HÀNH</p>
       </div>
-      <form id="login-form" class="p-6 space-y-4">
-        <div id="login-error" class="hidden bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded text-sm"></div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">Tên đăng nhập</label>
-          <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-user"></i></span>
-            <input type="text" id="username" required placeholder="Nhập admin hoặc qlvh"
-              class="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm" />
-          </div>
+      <form id="login-form" class="login-body">
+        <div id="login-error" class="alert-err hidden"></div>
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="username" class="input-ctrl" required placeholder="Nhập admin hoặc qlvh" />
         </div>
-        <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu</label>
-          <div class="relative">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-lock"></i></span>
-            <input type="password" id="password" required placeholder="••••••"
-              class="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 text-sm" />
-          </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" class="input-ctrl" required placeholder="••••••" />
         </div>
-        <div class="flex items-center justify-between text-xs text-slate-600">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" id="remember-me" checked class="rounded text-blue-600" /> Lưu dữ liệu đăng nhập
-          </label>
-          <span class="text-blue-700 font-medium">Mặc định: admin / 123456</span>
+        <div class="login-meta">
+          <label><input type="checkbox" checked /> Lưu dữ liệu đăng nhập</label>
+          <span style="color:#1d4ed8;font-weight:600;">Mặc định: admin / 123456</span>
         </div>
-        <button type="submit"
-          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg transition shadow">
-          <i class="fa-solid fa-right-to-bracket mr-1"></i> Đăng nhập hệ thống
-        </button>
+        <button type="submit" class="btn-primary">Đăng nhập hệ thống</button>
       </form>
     </div>
   </div>
 
   <!-- GIAO DIỆN CHÍNH -->
-  <div id="app-screen" class="hidden min-h-screen flex flex-col">
-    <header class="evn-header text-white shadow-md sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow">
-            <i class="fa-solid fa-bolt text-2xl text-red-600"></i>
-          </div>
+  <div id="app-screen" class="hidden">
+    <header class="evn-header navbar">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-icon">⚡</div>
           <div>
-            <h1 class="font-bold text-base md:text-lg leading-tight">HỆ THỐNG QUẢN LÝ LƯỚI ĐIỆN - QUẢN LÝ TBA</h1>
-            <p class="text-xs text-blue-200">Điện lực Phước Mỹ Trung • Theo dõi quá tải, CBM & Nhật ký Tổ QLVH</p>
+            <h1>HỆ THỐNG QUẢN LÝ LƯỚI ĐIỆN - QUẢN LÝ TBA</h1>
+            <p>Điện lực Phước Mỹ Trung • Theo dõi quá tải, CBM & Nhật ký Tổ QLVH</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="openCloudModal()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-400 transition">
-            <i class="fa-solid fa-cloud mr-1"></i> Cấu hình Cloud
-          </button>
-          <span class="text-xs bg-blue-950 bg-opacity-70 px-3 py-1.5 rounded-lg border border-blue-500">
-            <i class="fa-solid fa-user-check mr-1"></i> <span id="current-user-label">Admin</span>
-          </span>
-          <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
-            <i class="fa-solid fa-power-off mr-1"></i> Đăng xuất
-          </button>
+        <div class="nav-actions">
+          <span class="badge-user">👤 <span id="current-user-label">ADMIN</span></span>
+          <button onclick="logout()" class="btn-sm btn-logout">Đăng xuất</button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-5 flex-1">
+    <main class="container">
       <!-- Thanh công cụ -->
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-sm flex items-center gap-2">
-            <i class="fa-solid fa-file-excel"></i> Nạp file Excel/CSV (BANG_TONG_HOP / NHAP_DU_LIEU)
+      <div class="card toolbar">
+        <div class="btn-group">
+          <label class="btn-excel">
+            📂 Nạp file Excel/CSV (BANG_TONG_HOP / NHAP_DU_LIEU)
             <input type="file" id="excel-upload" accept=".xlsx,.xlsb,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
           </label>
-          <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg transition flex items-center gap-2">
-            <i class="fa-solid fa-download"></i> Xuất Excel báo cáo
-          </button>
-          <button onclick="resetSampleData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2 rounded-lg transition">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Nạp lại mẫu 567 trạm
-          </button>
-        </div>
-        <div id="sync-status" class="text-xs text-emerald-700 font-medium bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
-          <i class="fa-solid fa-database mr-1"></i> Đang lưu dữ liệu an toàn trên trình duyệt
-        </div>
-      </div>
-
-      <!-- Thẻ KPI -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-600">
-          <p class="text-xs text-slate-500 font-semibold uppercase">Tổng số TBA</p>
-          <p id="kpi-total" class="text-2xl font-bold text-slate-800 mt-1">567</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-red-600">
-          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải kỳ này (≥100%)</p>
-          <p id="kpi-overloaded" class="text-2xl font-bold text-red-600 mt-1">59 <span class="text-xs font-normal text-slate-500">(10.41%)</span></p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-amber-500">
-          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải mới phát sinh</p>
-          <p id="kpi-new" class="text-2xl font-bold text-amber-600 mt-1">18</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-purple-600">
-          <p class="text-xs text-slate-500 font-semibold uppercase">Quá tải tái diễn</p>
-          <p id="kpi-recurring" class="text-2xl font-bold text-purple-600 mt-1">41</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-emerald-600">
-          <p class="text-xs text-slate-500 font-semibold uppercase">Tổng lượt cảnh báo</p>
-          <p id="kpi-events" class="text-2xl font-bold text-emerald-700 mt-1">316</p>
-        </div>
-      </div>
-
-      <!-- Bộ lọc -->
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div class="md:col-span-2 relative">
-          <i class="fa-solid fa-search absolute left-3 top-3 text-slate-400 text-sm"></i>
-          <input type="text" id="search-input" oninput="renderTable()" placeholder="Tìm theo Mã TBA, Tên trạm hoặc tình trạng (CBM, Chảy dầu, NCS)..."
-            class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
-        </div>
-        <select id="filter-type" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-          <option value="ALL">Tất cả trạm biến áp</option>
-          <option value="OVERLOADED">Đang quá tải kỳ này (>0 lượt)</option>
-          <option value="NEW">Quá tải mới phát sinh</option>
-          <option value="RECURRING">Quá tải tái diễn</option>
-          <option value="HIGH_FREQ">Cảnh báo cao (≥ 5 lượt)</option>
-        </select>
-        <select id="filter-status" onchange="renderTable()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
-          <option value="ALL">Tất cả tiến độ xử lý</option>
-          <option value="Chưa xử lý">Chưa xử lý</option>
-          <option value="Đang xử lý">Đang xử lý</option>
-          <option value="Đã hoàn thành">Đã hoàn thành</option>
-        </select>
-      </div>
-
-      <!-- Bảng dữ liệu -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs uppercase">
-                <th class="p-3">Mã TBA</th>
-                <th class="p-3">Tên Trạm Biến Áp</th>
-                <th class="p-3">Công suất</th>
