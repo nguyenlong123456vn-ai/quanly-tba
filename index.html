@@ -941,28 +941,28 @@
   const IDB_STORE = 'daily_rows';
 
   function openDailyDB() {
-    return new Promise((resolve, reject) => {
+    return new Promise(function(resolve, reject) {
       if (!window.indexedDB) return reject('No IDB');
       const req = indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = (e) => {
+      req.onupgradeneeded = function(e) {
         const db = e.target.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           db.createObjectStore(IDB_STORE);
         }
       };
-      req.onsuccess = (e) => resolve(e.target.result);
-      req.onerror = (e) => reject(e);
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function(e) { reject(e); };
     });
   }
 
   async function saveDailyRowsIDB(dateStr, rows) {
     try {
       const db = await openDailyDB();
-      return new Promise((resolve) => {
+      return new Promise(function(resolve) {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         tx.objectStore(IDB_STORE).put(rows, dateStr);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
+        tx.oncomplete = function() { resolve(true); };
+        tx.onerror = function() { resolve(false); };
       });
     } catch (e) { return false; }
   }
@@ -970,11 +970,11 @@
   async function loadDailyRowsIDB(dateStr) {
     try {
       const db = await openDailyDB();
-      return new Promise((resolve) => {
+      return new Promise(function(resolve) {
         const tx = db.transaction(IDB_STORE, 'readonly');
         const req = tx.objectStore(IDB_STORE).get(dateStr);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
+        req.onsuccess = function() { resolve(req.result || null); };
+        req.onerror = function() { resolve(null); };
       });
     } catch (e) { return null; }
   }
@@ -989,15 +989,17 @@
     const archive = loadArchive();
     const byDate = {};
 
-    rows.forEach(r => {
+    rows.forEach(function(r) {
       if (!r.datePart) return;
       if (!byDate[r.datePart]) byDate[r.datePart] = [];
       byDate[r.datePart].push(r);
     });
 
-    for (const dateStr of Object.keys(byDate)) {
+    const dates = Object.keys(byDate);
+    for (let i = 0; i < dates.length; i++) {
+      const dateStr = dates[i];
       const stMap = {};
-      byDate[dateStr].forEach(r => {
+      byDate[dateStr].forEach(function(r) {
         if (!stMap[r.ma]) {
           stMap[r.ma] = {
             ma: r.ma, ten: r.ten, cs: r.cs, idm: r.idm, pha: r.so_pha,
@@ -1033,7 +1035,10 @@
     if (!dateStr) return false;
     const savedRows = await loadDailyRowsIDB(dateStr);
     if (savedRows && savedRows.length > 0) {
-      rawRows = savedRows.map(r => (typeof window.calcMetrics === 'function' ? window.calcMetrics(r) : r));
+      rawRows = savedRows.map(function(r) {
+        return (typeof window.calcMetrics === 'function' ? window.calcMetrics(r) : r);
+      });
+      lastRowSig = rawRows.length + '_' + rawRows[0].ma + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart;
       if (typeof recomputeAll === 'function') recomputeAll();
       return true;
     } else {
@@ -1061,7 +1066,7 @@
   }
 
   let lastRowSig = '';
-  setInterval(() => {
+  setInterval(function() {
     if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
       const sig = rawRows.length + '_' + rawRows[0].ma + '_' + rawRows[0].datePart + '_' + rawRows[rawRows.length - 1].datePart;
       if (sig !== lastRowSig) {
@@ -1071,7 +1076,7 @@
     }
   }, 500);
 
-  setTimeout(() => {
+  setTimeout(function() {
     updateSavedDaysBadge();
     const picker = document.getElementById('report-date-picker');
     const reportInp = document.getElementById('report-date');
@@ -1093,7 +1098,7 @@
 
   function parseKVA(csStr) {
     const s = String(csStr || '').replace(',', '.').trim().toLowerCase();
-    if (s.includes('x')) {
+    if (s.indexOf('x') !== -1) {
       const p = s.split('x');
       return (parseFloat(p[0]) || 1) * (parseFloat(p[1]) || 0);
     }
@@ -1102,14 +1107,14 @@
 
   function getAvailableMonths(archive) {
     const set = new Set();
-    Object.keys(archive).forEach(d => {
+    Object.keys(archive).forEach(function(d) {
       const p = d.split('/');
       if (p.length === 3) set.add(p[1] + '/' + p[2]);
     });
-    const list = Array.from(set).sort((a, b) => {
-      const [m1, y1] = a.split('/').map(Number);
-      const [m2, y2] = b.split('/').map(Number);
-      return (y2 * 12 + m2) - (y1 * 12 + m1);
+    const list = Array.from(set).sort(function(a, b) {
+      const p1 = a.split('/').map(Number);
+      const p2 = b.split('/').map(Number);
+      return (p2[1] * 12 + p2[0]) - (p1[1] * 12 + p1[0]);
     });
     if (!list.length) {
       const curVal = document.getElementById('report-date')?.value || '01/01/2027';
@@ -1121,11 +1126,11 @@
 
   function summarizeMonth(mmYyyy) {
     const archive = loadArchive();
-    const days = Object.keys(archive).filter(d => d.endsWith('/' + mmYyyy)).sort();
+    const days = Object.keys(archive).filter(function(d) { return d.endsWith('/' + mmYyyy); }).sort();
     const stAgg = {};
 
-    days.forEach(d => {
-      (archive[d] || []).forEach(s => {
+    days.forEach(function(d) {
+      (archive[d] || []).forEach(function(s) {
         if (!stAgg[s.ma]) {
           stAgg[s.ma] = {
             ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), idm: s.idm, pha: s.pha,
@@ -1158,10 +1163,10 @@
       daysCount: days.length,
       daysList: days,
       stations: list,
-      ovTramList: list.filter(x => x.ovTramDays > 0).sort((a, b) => b.ovTramDays - a.ovTramDays || b.maxTaiTram - a.maxTaiTram),
-      ovPhaList: list.filter(x => x.ovPhaDays > 0).sort((a, b) => b.ovPhaDays - a.ovPhaDays || b.maxTaiPha - a.maxTaiPha),
-      unbalList: list.filter(x => x.unbalDays > 0).sort((a, b) => b.unbalDays - a.unbalDays || b.maxLechPha - a.maxLechPha),
-      voltList: list.filter(x => x.uHighDays > 0 || x.uLowDays > 0).sort((a, b) => (b.uHighDays + b.uLowDays) - (a.uHighDays + a.uLowDays))
+      ovTramList: list.filter(function(x) { return x.ovTramDays > 0; }).sort(function(a, b) { return b.ovTramDays - a.ovTramDays || b.maxTaiTram - a.maxTaiTram; }),
+      ovPhaList: list.filter(function(x) { return x.ovPhaDays > 0; }).sort(function(a, b) { return b.ovPhaDays - a.ovPhaDays || b.maxTaiPha - a.maxTaiPha; }),
+      unbalList: list.filter(function(x) { return x.unbalDays > 0; }).sort(function(a, b) { return b.unbalDays - a.unbalDays || b.maxLechPha - a.maxLechPha; }),
+      voltList: list.filter(function(x) { return x.uHighDays > 0 || x.uLowDays > 0; }).sort(function(a, b) { return (b.uHighDays + b.uLowDays) - (a.uHighDays + a.uLowDays); })
     };
   }
 
@@ -1186,21 +1191,6 @@
         const data = JSON.parse(e.target.result);
         if (data.archive) {
           const merged = Object.assign({}, loadArchive(), data.archive);
-          localStorage.setItem(MONTHLY_STORE_KEY, JSON.stringify(merged));
-          updateSavedDaysBadge();
-          alert('Đã khôi phục và gộp dữ liệu thành công (' + Object.keys(merged).length + ' ngày)!');
-          if (typeof currentTab !== 'undefined' && ['tab-month', 'tab-compare', 'tab-swap'].indexOf(currentTab) !== -1) {
-            renderExtendedTab(currentTab);
-          }
-        }
-      } catch (err) {
-        alert('File sao lưu JSON không hợp lệ.');
-      }
-    };
-    reader.readAsText(file, 'UTF-8');
-  };
-
-  function injectAnalyticsTabs() {
 
 </body>
 </html>
