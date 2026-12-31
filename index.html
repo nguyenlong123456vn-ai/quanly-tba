@@ -23,9 +23,9 @@
     .input-ctrl { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
     .input-ctrl:focus { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,0.15); }
     .login-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #475569; margin-bottom: 18px; }
-    .btn-primary { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; display: block; text-align: center; text-decoration: none; }
     .btn-primary:hover { background: #1e40af; }
-    .btn-quick { width: 100%; background: #059669; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    .btn-quick { width: 100%; background: #059669; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; display: block; text-align: center; text-decoration: none; }
     .btn-quick:hover { background: #047857; }
     .alert-err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 14px; }
 
@@ -40,18 +40,14 @@
     .badge-user { background: rgba(15,23,42,0.5); border: 1px solid #60a5fa; padding: 5px 12px; border-radius: 6px; font-size: 12px; }
     .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; border: none; cursor: pointer; }
     .btn-logout { background: #dc2626; color: #fff; }
-    .btn-logout:hover { background: #b91c1c; }
 
     .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
     .card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 16px; margin-bottom: 18px; }
     .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn-excel { background: #059669; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-block; }
-    .btn-excel:hover { background: #047857; }
     .btn-dark { background: #334155; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
-    .btn-dark:hover { background: #1e293b; }
     .btn-light { background: #f1f5f9; color: #334155; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid #cbd5e1; cursor: pointer; }
-    .btn-light:hover { background: #e2e8f0; }
     .status-pill { font-size: 12px; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 5px 12px; border-radius: 20px; font-weight: 500; }
 
     /* KPI Grid */
@@ -90,7 +86,6 @@
     .st-proc { background: #dbeafe; color: #1e40af; }
     .st-wait { background: #f1f5f9; color: #475569; }
     .btn-edit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-edit:hover { background: #dbeafe; }
 
     /* Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
@@ -123,8 +118,8 @@
           <label><input type="checkbox" id="remember-chk" checked /> Lưu dữ liệu đăng nhập</label>
           <span style="color:#1d4ed8;font-weight:600;">Mặc định: admin / 123456</span>
         </div>
-        <button type="button" onclick="handleLogin()" class="btn-primary">Đăng nhập hệ thống</button>
-        <button type="button" onclick="quickLogin()" class="btn-quick">⚡ Vào nhanh Tổ QLVH (Không cần nhập lại)</button>
+        <a href="#dashboard" id="btn-login-submit" class="btn-primary">Đăng nhập hệ thống</a>
+        <a href="#quick" id="btn-quick-submit" class="btn-quick">⚡ Vào nhanh Tổ QLVH (Không cần nhập lại)</a>
       </div>
     </div>
   </div>
@@ -142,7 +137,7 @@
         </div>
         <div class="nav-actions">
           <span class="badge-user">👤 <span id="current-user-label">ADMIN</span></span>
-          <button type="button" onclick="logout()" class="btn-sm btn-logout">Đăng xuất</button>
+          <a href="#logout" id="btn-logout-link" class="btn-sm btn-logout" style="text-decoration:none;">Đăng xuất</a>
         </div>
       </div>
     </header>
@@ -153,10 +148,10 @@
         <div class="btn-group">
           <label class="btn-excel">
             📂 Nạp file CSV (BANG_TONG_HOP / NHAP_DU_LIEU)
-            <input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" />
+            <input type="file" id="csv-upload" accept=".csv,.txt" class="hidden" />
           </label>
-          <button type="button" onclick="exportCSV()" class="btn-dark">📥 Xuất báo cáo CSV</button>
-          <button type="button" onclick="resetSampleData()" class="btn-light">🔄 Nạp lại mẫu 567 trạm</button>
+          <button type="button" id="btn-export" class="btn-dark">📥 Xuất báo cáo CSV</button>
+          <button type="button" id="btn-reset" class="btn-light">🔄 Nạp lại mẫu 567 trạm</button>
         </div>
         <div class="status-pill">✔ Đang lưu dữ liệu an toàn trên trình duyệt</div>
       </div>
@@ -187,15 +182,15 @@
 
       <!-- Bộ lọc -->
       <div class="card filter-grid">
-        <input type="text" id="search-input" class="input-ctrl" oninput="renderTable()" placeholder="🔍 Tìm theo Mã TBA, Tên trạm hoặc tình trạng (CBM, Chảy dầu, NCS)..." />
-        <select id="filter-type" class="input-ctrl" onchange="renderTable()">
+        <input type="text" id="search-input" class="input-ctrl" placeholder="🔍 Tìm theo Mã TBA, Tên trạm hoặc tình trạng (CBM, Chảy dầu, NCS)..." />
+        <select id="filter-type" class="input-ctrl">
           <option value="ALL">Tất cả trạm biến áp</option>
           <option value="OVERLOADED">Đang quá tải kỳ này (>0 lượt)</option>
           <option value="NEW">Quá tải mới phát sinh</option>
           <option value="RECURRING">Quá tải tái diễn</option>
           <option value="HIGH_FREQ">Cảnh báo cao (≥ 5 lượt)</option>
         </select>
-        <select id="filter-status" class="input-ctrl" onchange="renderTable()">
+        <select id="filter-status" class="input-ctrl">
           <option value="ALL">Tất cả tiến độ xử lý</option>
           <option value="Chưa xử lý">Chưa xử lý</option>
           <option value="Đang xử lý">Đang xử lý</option>
@@ -233,7 +228,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="modal-title" style="font-size:15px;font-weight:700;color:#1e3a8a;">Cập nhật xử lý trạm</h3>
-        <button type="button" onclick="closeModal()" style="background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
+        <button type="button" id="btn-close-x" style="background:none;border:none;font-size:18px;cursor:pointer;color:#64748b;">✕</button>
       </div>
       <input type="hidden" id="edit-ma-tba" />
       <div class="form-group">
@@ -257,64 +252,92 @@
         </select>
       </div>
       <div class="modal-footer">
-        <button type="button" onclick="closeModal()" class="btn-light">Hủy</button>
-        <button type="button" onclick="saveTask()" class="btn-primary" style="width:auto;padding:8px 18px;">Lưu cập nhật</button>
+        <button type="button" id="btn-cancel-modal" class="btn-light">Hủy</button>
+        <button type="button" id="btn-save-modal" class="btn-primary" style="width:auto;padding:8px 18px;">Lưu cập nhật</button>
       </div>
     </div>
   </div>
 
   <script>
     var ACCOUNTS = { 'admin': '123456', 'qlvh': '123456', 'phuocmytrung': '123456' };
-    var STORAGE_KEY = 'pmt_tba_data_v3_standalone';
+    var STORAGE_KEY = 'pmt_tba_data_v4';
     var allStations = [];
 
-    function handleLogin() {
-      var uInput = document.getElementById('username');
-      var pInput = document.getElementById('password');
+    function doLogin(isQuick) {
       var err = document.getElementById('login-error');
-      var u = (uInput ? uInput.value : '').trim().toLowerCase();
-      var p = (pInput ? pInput.value : '').trim();
-
-      if (!u && !p) {
-        u = 'admin';
-        p = '123456';
+      if (isQuick) {
+        if (err) err.className = 'alert-err hidden';
+        showApp('QLVH_PMT');
+        return;
       }
-
+      var u = (document.getElementById('username').value || '').trim().toLowerCase();
+      var p = (document.getElementById('password').value || '').trim();
+      if (!u && !p) { u = 'admin'; p = '123456'; }
       if (ACCOUNTS[u] && ACCOUNTS[u] === p) {
-        if (err) err.classList.add('hidden');
-        try { localStorage.setItem('pmt_logged_user', u.toUpperCase()); } catch (e) {}
+        if (err) err.className = 'alert-err hidden';
         showApp(u.toUpperCase());
       } else {
         if (err) {
           err.textContent = 'Sai tên đăng nhập hoặc mật khẩu (Mặc định: admin / 123456).';
-          err.classList.remove('hidden');
+          err.className = 'alert-err';
         }
       }
     }
 
-    function quickLogin() {
-      try { localStorage.setItem('pmt_logged_user', 'QLVH_PMT'); } catch (e) {}
-      showApp('QLVH_PMT');
-    }
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !document.getElementById('login-screen').classList.contains('hidden')) {
-        handleLogin();
-      }
-    });
-
     function showApp(user) {
-      document.getElementById('login-screen').classList.add('hidden');
-      document.getElementById('app-screen').classList.remove('hidden');
+      var loginEl = document.getElementById('login-screen');
+      var appEl = document.getElementById('app-screen');
+      loginEl.style.display = 'none';
+      loginEl.className = 'hidden';
+      appEl.className = '';
+      appEl.style.display = 'block';
       document.getElementById('current-user-label').textContent = user;
+      try { localStorage.setItem('pmt_logged_user', user); } catch (e) {}
       loadStations();
     }
 
-    function logout() {
+    function doLogout() {
       try { localStorage.removeItem('pmt_logged_user'); } catch (e) {}
-      document.getElementById('app-screen').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
+      var loginEl = document.getElementById('login-screen');
+      var appEl = document.getElementById('app-screen');
+      appEl.style.display = 'none';
+      appEl.className = 'hidden';
+      loginEl.className = '';
+      loginEl.style.display = 'flex';
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     }
+
+    function checkRoute() {
+      var h = window.location.hash;
+      if (h === '#quick') {
+        doLogin(true);
+      } else if (h === '#dashboard') {
+        doLogin(false);
+      } else if (h === '#logout') {
+        doLogout();
+      }
+    }
+
+    window.addEventListener('hashchange', checkRoute);
+
+    document.getElementById('btn-login-submit').onclick = function(e) {
+      e.preventDefault();
+      window.location.hash = 'dashboard';
+      doLogin(false);
+    };
+
+    document.getElementById('btn-quick-submit').onclick = function(e) {
+      e.preventDefault();
+      window.location.hash = 'quick';
+      doLogin(true);
+    };
+
+    document.getElementById('btn-logout-link').onclick = function(e) {
+      e.preventDefault();
+      doLogout();
+    };
 
     function generateDefault567() {
       var topStations = [
@@ -358,15 +381,6 @@
 
     function persistStations() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(allStations)); } catch (e) {}
-    }
-
-    function resetSampleData() {
-      if (confirm('Khôi phục dữ liệu mẫu 567 trạm của ĐL Phước Mỹ Trung?')) {
-        allStations = generateDefault567();
-        persistStations();
-        updateKPIs();
-        renderTable();
-      }
     }
 
     function updateKPIs() {
@@ -427,10 +441,73 @@
           '<td>' + badge + noteHtml + '</td>' +
           '<td><div style="font-size:12px;font-weight:500;">' + (s.bien_phap || '-') + '</div>' +
           '<span class="badge ' + stClass + '" style="margin-top:3px;">' + (s.trang_thai || 'Chưa xử lý') + '</span></td>' +
-          '<td class="text-center"><button type="button" onclick="openEdit('' + s.ma_tba + '')" class="btn-edit">Sửa</button></td>' +
+          '<td class="text-center"><button type="button" data-ma="' + s.ma_tba + '" class="btn-edit">Sửa</button></td>' +
         '</tr>';
       }).join('');
     }
+
+    document.getElementById('tba-table-body').onclick = function(e) {
+      var btn = e.target;
+      if (btn && btn.className && btn.className.indexOf('btn-edit') > -1) {
+        var ma = btn.getAttribute('data-ma');
+        var s = allStations.find(function(item) { return item.ma_tba === ma; });
+        if (!s) return;
+        document.getElementById('edit-ma-tba').value = s.ma_tba;
+        document.getElementById('modal-title').textContent = s.ma_tba + ' - ' + s.ten_tba;
+        document.getElementById('edit-tinh-trang').value = s.tinh_trang || '';
+        document.getElementById('edit-nguyen-nhan').value = s.nguyen_nhan || '';
+        document.getElementById('edit-bien-phap').value = s.bien_phap || '';
+        document.getElementById('edit-trang-thai').value = s.trang_thai || 'Chưa xử lý';
+        document.getElementById('edit-modal').className = 'modal-backdrop';
+      }
+    };
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').className = 'modal-backdrop hidden';
+    }
+
+    document.getElementById('btn-close-x').onclick = closeEditModal;
+    document.getElementById('btn-cancel-modal').onclick = closeEditModal;
+    document.getElementById('btn-save-modal').onclick = function() {
+      var ma = document.getElementById('edit-ma-tba').value;
+      var idx = allStations.findIndex(function(item) { return item.ma_tba === ma; });
+      if (idx > -1) {
+        allStations[idx].tinh_trang = document.getElementById('edit-tinh-trang').value;
+        allStations[idx].nguyen_nhan = document.getElementById('edit-nguyen-nhan').value;
+        allStations[idx].bien_phap = document.getElementById('edit-bien-phap').value;
+        allStations[idx].trang_thai = document.getElementById('edit-trang-thai').value;
+        persistStations();
+        closeEditModal();
+        renderTable();
+      }
+    };
+
+    document.getElementById('search-input').oninput = renderTable;
+    document.getElementById('filter-type').onchange = renderTable;
+    document.getElementById('filter-status').onchange = renderTable;
+
+    document.getElementById('btn-reset').onclick = function() {
+      if (confirm('Khôi phục dữ liệu mẫu 567 trạm của ĐL Phước Mỹ Trung?')) {
+        allStations = generateDefault567();
+        persistStations();
+        updateKPIs();
+        renderTable();
+      }
+    };
+
+    document.getElementById('btn-export').onclick = function() {
+      var header = 'Ma_TBA,Ten_TBA,Cong_Suat,T7,T8,T9,T10,T11,T12,Tinh_Trang,Nguyen_Nhan,Bien_Phap,Trang_Thai\n';
+      var rows = allStations.map(function(s) {
+        return '"' + s.ma_tba + '","' + (s.ten_tba || '') + '","' + (s.cong_suat || '') + '",' +
+          (s.t7 || 0) + ',' + (s.t8 || 0) + ',' + (s.t9 || 0) + ',' + (s.t10 || 0) + ',' + (s.t11 || 0) + ',' + (s.t12 || 0) + ',"' +
+          (s.tinh_trang || '') + '","' + (s.nguyen_nhan || '') + '","' + (s.bien_phap || '') + '","' + (s.trang_thai || '') + '"';
+      }).join('\n');
+      var blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Bao_Cao_Quan_Ly_TBA_PMT.csv';
+      link.click();
+    };
 
     function parseCSVLine(line, sep) {
       var result = [];
@@ -445,7 +522,7 @@
       return result;
     }
 
-    function handleCSVUpload(e) {
+    document.getElementById('csv-upload').onchange = function(e) {
       var file = e.target.files[0];
       if (!file) return;
       var reader = new FileReader();
@@ -502,53 +579,16 @@
         }
       };
       reader.readAsText(file, 'UTF-8');
-    }
+    };
 
-    function openEdit(ma_tba) {
-      var s = allStations.find(function(item) { return item.ma_tba === ma_tba; });
-      if (!s) return;
-      document.getElementById('edit-ma-tba').value = s.ma_tba;
-      document.getElementById('modal-title').textContent = s.ma_tba + ' - ' + s.ten_tba;
-      document.getElementById('edit-tinh-trang').value = s.tinh_trang || '';
-      document.getElementById('edit-nguyen-nhan').value = s.nguyen_nhan || '';
-      document.getElementById('edit-bien-phap').value = s.bien_phap || '';
-      document.getElementById('edit-trang-thai').value = s.trang_thai || 'Chưa xử lý';
-      document.getElementById('edit-modal').classList.remove('hidden');
-    }
-
-    function closeModal() { document.getElementById('edit-modal').classList.add('hidden'); }
-
-    function saveTask() {
-      var ma = document.getElementById('edit-ma-tba').value;
-      var idx = allStations.findIndex(function(item) { return item.ma_tba === ma; });
-      if (idx > -1) {
-        allStations[idx].tinh_trang = document.getElementById('edit-tinh-trang').value;
-        allStations[idx].nguyen_nhan = document.getElementById('edit-nguyen-nhan').value;
-        allStations[idx].bien_phap = document.getElementById('edit-bien-phap').value;
-        allStations[idx].trang_thai = document.getElementById('edit-trang-thai').value;
-        persistStations();
-        closeModal();
-        renderTable();
-      }
-    }
-
-    function exportCSV() {
-      var header = 'Ma_TBA,Ten_TBA,Cong_Suat,T7,T8,T9,T10,T11,T12,Tinh_Trang,Nguyen_Nhan,Bien_Phap,Trang_Thai\n';
-      var rows = allStations.map(function(s) {
-        return '"' + s.ma_tba + '","' + (s.ten_tba || '') + '","' + (s.cong_suat || '') + '",' +
-          (s.t7 || 0) + ',' + (s.t8 || 0) + ',' + (s.t9 || 0) + ',' + (s.t10 || 0) + ',' + (s.t11 || 0) + ',' + (s.t12 || 0) + ',"' +
-          (s.tinh_trang || '') + '","' + (s.nguyen_nhan || '') + '","' + (s.bien_phap || '') + '","' + (s.trang_thai || '') + '"';
-      }).join('\n');
-      var blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' });
-      var link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'Bao_Cao_Quan_Ly_TBA_PMT.csv';
-      link.click();
-    }
-
+    // Tự động kiểm tra phiên hoặc điều hướng
     var savedUser = null;
     try { savedUser = localStorage.getItem('pmt_logged_user'); } catch (e) {}
-    if (savedUser) showApp(savedUser);
+    if (window.location.hash === '#quick' || window.location.hash === '#dashboard') {
+      checkRoute();
+    } else if (savedUser) {
+      showApp(savedUser);
+    }
   </script>
 </body>
 </html>
