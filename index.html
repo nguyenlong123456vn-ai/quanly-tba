@@ -640,6 +640,7 @@
 </script>
 
 <script>
+<script>
 (function() {
   const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
 
@@ -670,20 +671,42 @@
     if (badge) badge.textContent = Object.keys(data).filter(k => k.startsWith('PB')).length;
   }
 
+  function parseCsvLine(line, sep) {
+    const res = [];
+    let cur = '', inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQuotes = !inQuotes;
+      } else if (ch === sep && !inQuotes) {
+        res.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    res.push(cur.trim());
+    return res;
+  }
+
   function parseRowsToCatalog(rows) {
     const current = loadCatalog();
     let count = 0;
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (!r || r.length < 5) continue;
-      const maTram = String(r[1] || '').trim();
-      const maDiemDo = String(r[2] || '').trim().toUpperCase();
-      const tenTram = String(r[3] || '').trim();
-      const congSuat = String(r[4] || '').trim();
-      const dm = parseFloat(String(r[5] || '0').replace(',', '.')) || 0;
-      const pha = parseInt(r[6], 10) || 3;
+      if (!r || r.length < 4) continue;
+      // Tự động tìm cột chứa Mã điểm đo bắt đầu bằng PB09
+      const pbIdx = r.findIndex(c => String(c || '').trim().toUpperCase().startsWith('PB09'));
+      if (pbIdx === -1) continue;
 
-      if (!maDiemDo || !maDiemDo.startsWith('PB')) continue;
+      const maTram = pbIdx > 0 ? String(r[pbIdx - 1] || '').trim() : '';
+      const maDiemDo = String(r[pbIdx] || '').trim().toUpperCase();
+      const tenTram = String(r[pbIdx + 1] || '').trim();
+      const congSuat = String(r[pbIdx + 2] || '').trim();
+      const dm = parseFloat(String(r[pbIdx + 3] || '0').replace(',', '.')) || 0;
+      const pha = parseInt(r[pbIdx + 4], 10) || 3;
+
       current[maDiemDo] = { maTram, maDiemDo, tenTram, congSuat, dm, pha };
       if (maTram) current[maTram] = current[maDiemDo];
       count++;
@@ -694,44 +717,23 @@
       const f = getPopupFields();
       if (f.ma && f.ma.value) autoFillFromCatalog(f.ma.value);
     } else {
-      alert('Không đọc được dữ liệu. Kiểm tra file đúng cột: Stt, Mã trạm, Mã điểm đo, Tên Trạm, Công suất, ĐM, Pha.');
+      alert('Không tìm thấy mã điểm đo (PB09...) trong file. Vui lòng kiểm tra lại file CSV.');
     }
   }
 
   function handleFileImport(file) {
     if (!file) return;
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (ext === 'csv') {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const rows = e.target.result.split(/\r?\n/).map(l =>
-          l.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim())
-        );
-        parseRowsToCatalog(rows);
-      };
-      reader.readAsText(file, 'UTF-8');
-    } else {
-      const runXlsx = function() {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-          parseRowsToCatalog(rows);
-        };
-        reader.readAsArrayBuffer(file);
-      };
-      if (typeof XLSX !== 'undefined') {
-        runXlsx();
-      } else {
-        const sc = document.createElement('script');
-        sc.src = 'https://sheetjs.com';
-        sc.onload = runXlsx;
-        sc.onerror = function() {
-          alert('Không tải được bộ đọc Excel. Bạn có thể lưu file Excel sang dạng CSV (UTF-8) rồi nạp lại nhé!');
-        };
-        document.head.appendChild(sc);
-      }
-    }
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const text = e.target.result.replace(/^\uFEFF/, '');
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      // Tự động nhận diện dấu chấm phẩy (;) hoặc dấu phẩy (,)
+      const sample = lines.slice(0, 5).join('\n');
+      const sep = (sample.split(';').length > sample.split(',').length) ? ';' : ',';
+      const rows = lines.map(l => parseCsvLine(l, sep));
+      parseRowsToCatalog(rows);
+    };
+    reader.readAsText(file, 'UTF-8');
   }
 
   function getPopupFields() {
@@ -792,8 +794,8 @@
         <div style="font-size:11.5px;color:#2563eb;margin-top:2px;">Tự điền Tên, CS, Iđm, Số pha chính xác theo Mã điểm đo.</div>
       </div>
       <label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">
-        📂 Cập nhật file Công suất/ĐM
-        <input type="file" accept=".xlsx,.xls,.csv" style="display:none" id="pmtCatalogFileInput">
+        📂 Cập nhật file Công suất/ĐM (.csv)
+        <input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput">
       </label>
     `;
 
@@ -815,5 +817,6 @@
   setInterval(injectCatalogBar, 400);
 })();
 </script>
+
 </body>
 </html>
