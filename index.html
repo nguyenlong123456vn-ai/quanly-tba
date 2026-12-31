@@ -581,7 +581,7 @@
       recomputeAll();
     }
 
-     function handleCSVUpload(e) {
+    function handleCSVUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -608,16 +608,31 @@
           return res;
         };
 
-        const headers = splitRow(lines[0]).map(h => h.toLowerCase());
-        const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h === p || h.includes(p)));
+        const h1 = splitRow(lines[0]);
+        const h2 = lines.length > 2 && !lines[1].toUpperCase().includes('PB09') ? splitRow(lines[1]) : [];
+        const headers = h1.map((v, idx) => `${v} ${h2[idx] || ''}`.trim().toLowerCase());
 
-        // Tự động nhận diện cột Điện áp & Dòng điện theo tiêu đề file MDAS
-        const idxUa = findCol(['ua', 'u_a', 'điện áp pha a', 'điện áp a', 'dien ap a', 'pha a (v)']);
-        const idxUb = findCol(['ub', 'u_b', 'điện áp pha b', 'điện áp b', 'dien ap b', 'pha b (v)']);
-        const idxUc = findCol(['uc', 'u_c', 'điện áp pha c', 'điện áp c', 'dien ap c', 'pha c (v)']);
-        const idxIa = findCol(['ia', 'i_a', 'dòng điện pha a', 'dòng điện a', 'dong dien a', 'pha a (a)']);
-        const idxIb = findCol(['ib', 'i_b', 'dòng điện pha b', 'dòng điện b', 'dong dien b', 'pha b (a)']);
-        const idxIc = findCol(['ic', 'i_c', 'dòng điện pha c', 'dòng điện c', 'dong dien c', 'pha c (a)']);
+        const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h === p || h.includes(p)));
+        const idxUa = findCol(['ua', 'u_a', 'u1', 'điện áp pha a', 'điện áp a', 'dien ap a']);
+        const idxUb = findCol(['ub', 'u_b', 'u2', 'điện áp pha b', 'điện áp b', 'dien ap b']);
+        const idxUc = findCol(['uc', 'u_c', 'u3', 'điện áp pha c', 'điện áp c', 'dien ap c']);
+        const idxIa = findCol(['ia', 'i_a', 'i1', 'dòng điện pha a', 'dòng điện a', 'dong dien a']);
+        const idxIb = findCol(['ib', 'i_b', 'i2', 'dòng điện pha b', 'dòng điện b', 'dong dien b']);
+        const idxIc = findCol(['ic', 'i_c', 'i3', 'dòng điện pha c', 'dòng điện c', 'dong dien c']);
+
+        // Tự động nhận diện cột xen kẽ (Ua, Ia, Ub, Ib, Uc, Ic) từ dữ liệu thực tế
+        let isInterleaved = false;
+        if (idxUa === -1 || idxIa === -1) {
+          for (let k = 1; k < Math.min(lines.length, 15); k++) {
+            const c = splitRow(lines[k]);
+            const tIdx = c.findIndex(x => x.includes('/') && x.includes(':'));
+            if (tIdx !== -1 && c.length >= tIdx + 12) {
+              const v6 = parseFloat(String(c[tIdx + 6]).replace(',', '.')) || 0;
+              const v8 = parseFloat(String(c[tIdx + 8]).replace(',', '.')) || 0;
+              if (v6 > 180 && v8 > 180) { isInterleaved = true; break; }
+            }
+          }
+        }
 
         const catalog = JSON.parse(localStorage.getItem('tba_pmt_congsuat_dinhmuc_v1') || '{}');
         const parsed = [];
@@ -641,9 +656,14 @@
             ua = numAt(idxUa); ub = numAt(idxUb); uc = numAt(idxUc);
             ia = numAt(idxIa); ib = numAt(idxIb); ic = numAt(idxIc);
           } else if (timeIdx !== -1 && cols.length >= timeIdx + 12) {
-            // File MDAS đầy đủ (sau Thời gian có TU, TI, HSN -> Uabc ở +6..+8, Iabc ở +9..+11)
-            ua = numAt(timeIdx + 6); ub = numAt(timeIdx + 7); uc = numAt(timeIdx + 8);
-            ia = numAt(timeIdx + 9); ib = numAt(timeIdx + 10); ic = numAt(timeIdx + 11);
+            if (isInterleaved) {
+              ua = numAt(timeIdx + 6); ia = numAt(timeIdx + 7);
+              ub = numAt(timeIdx + 8); ib = numAt(timeIdx + 9);
+              uc = numAt(timeIdx + 10); ic = numAt(timeIdx + 11);
+            } else {
+              ua = numAt(timeIdx + 6); ub = numAt(timeIdx + 7); uc = numAt(timeIdx + 8);
+              ia = numAt(timeIdx + 9); ib = numAt(timeIdx + 10); ic = numAt(timeIdx + 11);
+            }
           } else {
             ua = numAt(maIdx + 3); ub = numAt(maIdx + 4); uc = numAt(maIdx + 5);
             ia = numAt(maIdx + 6); ib = numAt(maIdx + 7); ic = numAt(maIdx + 8);
@@ -697,14 +717,14 @@
       a.click();
     }
 
-    // Tự động nạp dữ liệu và hiển thị ngay khi mở trang
     loadDemoData();
 </script>
+
 <script>
 (function() {
   const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
 
-  // Chuẩn hóa hàm calcMetrics theo đúng 5 công thức Excel của ĐL Phước Mỹ Trung
+  // Chuẩn hóa 5 công thức Excel của ĐL Phước Mỹ Trung
   window.calcMetrics = function(r) {
     const ua = Number(r.ua) || 0;
     const ub = Number(r.ub) || 0;
@@ -715,18 +735,15 @@
     const idm = Number(r.idm) || 72;
     const pha = Number(r.so_pha) || 3;
 
-    // 1. % Tải trạm = SUM(Ia,Ib,Ic) / (Iđm * Pha) * 100
     const sumI = ia + ib + ic;
     const pctTaiTram = (idm > 0 && pha > 0) ? Number(((sumI / (idm * pha)) * 100).toFixed(2)) : 0;
 
-    // 2. % Tải pha = MAX(Ia,Ib,Ic) / Iđm * 100
     const maxI = Math.max(ia, ib, ic);
     const pctTaiPha = idm > 0 ? Number(((maxI / idm) * 100).toFixed(2)) : 0;
     let maxPhaName = 'A';
     if (ib === maxI && ib > ia) maxPhaName = 'B';
     if (ic === maxI && ic > ia && ic > ib) maxPhaName = 'C';
 
-    // 3. % Lệch pha = (MAX - MIN(>0)) / MAX * 100 (nếu có >= 2 pha > 0)
     const posI = [ia, ib, ic].filter(v => v > 0);
     let pctLechPha = 0;
     if (posI.length >= 2) {
@@ -735,13 +752,11 @@
       pctLechPha = mxI > 0 ? Number((((mxI - mnI) / mxI) * 100).toFixed(2)) : 0;
     }
 
-    // 4. Điện áp TB (trung bình các pha > 0)
     const posU = [ua, ub, uc].filter(v => v > 0);
     const uTB = posU.length ? Number((posU.reduce((a, b) => a + b, 0) / posU.length).toFixed(2)) : 0;
     const maxU = posU.length ? Math.max(...posU) : 0;
     const minU = posU.length ? Math.min(...posU) : 0;
 
-    // 5. Trạng thái điện áp (Cao >= 240V, Thấp < 198V)
     let uStatus = 'BT';
     if (maxU >= 240) uStatus = 'Cao';
     else if (minU > 0 && minU < 198) uStatus = 'Thấp';
@@ -828,7 +843,7 @@
           if (typeof recomputeAll === 'function') recomputeAll();
         }
         autoFillAddModal(document.getElementById('in-ma')?.value);
-        alert('Đã cập nhật thành công ' + count + ' trạm và tính lại toàn bộ % tải theo công thức chuẩn!');
+        alert('Đã cập nhật thành công ' + count + ' trạm từ file Công suất & Định mức!');
       } else {
         alert('Không tìm thấy mã điểm đo (PB09...) trong file CSV.');
       }
@@ -846,7 +861,6 @@
     if (document.getElementById('in-pha')) document.getElementById('in-pha').value = spec.pha;
   }
 
-  // Tính lại ngay dữ liệu mẫu khi tải trang theo công thức chuẩn
   if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
     const cat = loadCatalog();
     rawRows = rawRows.map(r => {
@@ -876,8 +890,5 @@
   });
 })();
 </script>
-</body>
-</html>
-
 </body>
 </html>
