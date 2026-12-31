@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCMS - HỆ THỐNG QUẢN LÝ VẬN HÀNH TBA 24H - ĐL PHƯỚC MỸ TRUNG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; line-height: 1.5; }
+    .hidden { display: none !important; }
+    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); color: #fff; }
+
+    /* Đăng nhập */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; padding: 16px; }
+    .login-card { background: #fff; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3); width: 100%; max-width: 420px; overflow: hidden; }
+    .login-top { padding: 24px; text-align: center; }
+    .logo-circle { width: 64px; height: 64px; background: #fff; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #dc2626; font-weight: bold; }
+    .login-top h1 { font-size: 17px; font-weight: 700; text-transform: uppercase; }
+    .login-top p { font-size: 12px; color: #bfdbfe; margin-top: 4px; }
+    .login-body { padding: 24px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .input-ctrl { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; outline: none; }
+    .input-ctrl:focus { border-color: #1d4ed8; box-shadow: 0 0 0 2px rgba(29,78,216,0.15); }
+    .btn-primary { width: 100%; background: #1d4ed8; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+    .btn-quick { width: 100%; background: #059669; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px; display: block; text-align: center; text-decoration: none; }
+
+    /* Giao diện chính */
+    .navbar { padding: 12px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .nav-inner { max-width: 1480px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 38px; height: 38px; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #dc2626; font-weight: bold; }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 11px; color: #bfdbfe; }
+    .badge-user { background: rgba(15,23,42,0.5); border: 1px solid #60a5fa; padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+    .btn-logout { background: #dc2626; color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none; }
+
+    .container { max-width: 1480px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 14px; margin-bottom: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-excel { background: #059669; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-block; }
+    .btn-blue { background: #1d4ed8; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-dark { background: #334155; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+    .btn-light { background: #f1f5f9; color: #334155; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid #cbd5e1; cursor: pointer; }
+
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi-card { background: #fff; padding: 12px 14px; border-radius: 10px; border: 1px solid #e2e8f0; border-left: 5px solid #2563eb; }
+    .kpi-card.red { border-left-color: #dc2626; }
+    .kpi-card.amber { border-left-color: #d97706; }
+    .kpi-card.purple { border-left-color: #7c3aed; }
+    .kpi-card.green { border-left-color: #059669; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 2px; color: #0f172a; }
+    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 2px solid #cbd5e1; padding-bottom: 8px; }
+    .tab-btn { padding: 8px 13px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #003366; color: #fff; border-color: #003366; }
+
+    /* Bảng */
+    .table-wrap { overflow-x: auto; background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; max-height: 620px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th { background: #f8fafc; color: #1e293b; font-size: 11px; text-transform: uppercase; padding: 9px 7px; border: 1px solid #e2e8f0; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+    td { padding: 7px 7px; border: 1px solid #f1f5f9; vertical-align: middle; white-space: nowrap; }
+    tr:hover { background: #f8fafc; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; font-weight: 600; color: #1e3a8a; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-purple { background: #f3e8ff; color: #6b21a8; }
+    .b-green { background: #dcfce7; color: #166534; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .formula-note { background: #eff6ff; border-left: 4px solid #1d4ed8; padding: 10px 14px; border-radius: 6px; font-size: 12.5px; color: #1e3a8a; margin-bottom: 12px; }
+    .manual-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="evn-header login-top">
+        <div class="logo-circle">⚡</div>
+        <h1>Hệ Thống Quản Lý Lưới Điện - TBA</h1>
+        <p>ĐIỆN LỰC PHƯỚC MỸ TRUNG • VẬN HÀNH 24H & CHẤT LƯỢNG ĐIỆN NĂNG</p>
+      </div>
+      <div class="login-body">
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="username" class="input-ctrl" value="admin" />
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" class="input-ctrl" value="123456" />
+        </div>
+        <a href="#dashboard" id="btn-login-submit" class="btn-primary">Đăng nhập hệ thống</a>
+        <a href="#quick" id="btn-quick-submit" class="btn-quick">⚡ Vào nhanh Tổ QLVH (Không cần nhập lại)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN CHÍNH -->
+  <div id="app-screen" class="hidden">
+    <header class="evn-header navbar">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-icon">⚡</div>
+          <div>
+            <h1>QUẢN LÝ VẬN HÀNH TBA 24H - ĐIỆN LỰC PHƯỚC MỸ TRUNG</h1>
+            <p>Chuẩn công thức Excel đơn vị: % Tải trạm • % Tải pha • % Lệch pha • Điện áp TB & Cao/Thấp</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge-user">👤 <span id="current-user-label">QLVH_PMT</span></span>
+          <a href="#logout" id="btn-logout-link" class="btn-logout">Đăng xuất</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Thanh công cụ -->
+      <div class="card toolbar">
+        <div class="btn-group">
+          <label class="btn-excel">
+            📂 Nạp file MDAS (.xls / .csv)
+            <input type="file" id="mdas-upload" accept=".xls,.xlsx,.csv,.txt" class="hidden" />
+          </label>
+          <button type="button" id="btn-open-manual-add" class="btn-blue">➕ Nhập thêm dòng 24h (Bảng 1)</button>
+          <button type="button" id="btn-export-csv" class="btn-dark">📥 Xuất CSV kết quả đầy đủ</button>
+          <button type="button" id="btn-reset-demo" class="btn-light">🔄 Nạp dữ liệu mẫu</button>
+        </div>
+        <div id="file-info" style="font-size:12px;color:#047857;font-weight:600;">
+          ✔ Đã áp dụng chuẩn 4 công thức Excel (R, S, T, U, V)
+        </div>
+      </div>
+
+      <!-- Cấu hình định mức TBA -->
+      <div class="card" style="background:#f8fafc;border-color:#cbd5e1;">
+        <div style="font-size:12px;font-weight:700;color:#002b5c;margin-bottom:8px;text-transform:uppercase;">
+          ⚙️ Thông số định mức MBA đang theo dõi (Tự động tính lại toàn bộ Bảng 1 & các bảng tổng hợp):
+        </div>
+        <div class="grid-4">
+          <div>
+            <label style="font-size:11px;font-weight:600;">Mã điểm đo / TBA</label>
+            <input type="text" id="cfg-ma" class="input-ctrl" value="PB0909T000101001" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;">Tên trạm biến áp</label>
+            <input type="text" id="cfg-ten" class="input-ctrl" value="Trạm trụ 01 NR Bưng Cát" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;">CS kVA [Cột E]</label>
+            <input type="text" id="cfg-cs" class="input-ctrl" value="2x37,5" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;">Định mức I<sub>đm</sub> (A) [Cột F]</label>
+            <input type="number" step="0.001" id="cfg-idm" class="input-ctrl" value="168.750" />
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:600;">Pha mang tải [Cột G: 2 hoặc 3]</label>
+            <select id="cfg-pha" class="input-ctrl">
+              <option value="2" selected>2 pha (MBA 2x1 pha)</option>
+              <option value="3">3 pha (MBA 3 pha)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Tổng hợp -->
+      <div class="kpi-grid">
+        <div class="kpi-card red">
+          <div class="kpi-title">Quá tải trạm / pha (≥100%)</div>
+          <div id="kpi-ov" class="kpi-val">0 lần</div>
+          <div id="kpi-ov-sub" class="kpi-sub">Tải trạm Max: 0% | Tải pha Max: 0%</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-title">Lệch pha (≥15%)</div>
+          <div id="kpi-unb" class="kpi-val">0 lần</div>
+          <div id="kpi-unb-sub" class="kpi-sub">Lệch pha Max: 0%</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-title">Điện áp Cao (≥240V)</div>
+          <div id="kpi-vh" class="kpi-val">0 lần</div>
+          <div id="kpi-vh-sub" class="kpi-sub">Umax: 0 V</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Điện áp Thấp (&lt;198V)</div>
+          <div id="kpi-vl" class="kpi-val">0 lần</div>
+          <div id="kpi-vl-sub" class="kpi-sub">Umin: 0 V</div>
+        </div>
+      </div>
+
+      <!-- 6 Tab chức năng -->
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-tab="TAB_24H">1. Bảng nhập & Tính toán 24h (Bảng 1)</button>
+        <button type="button" class="tab-btn" data-tab="TAB_CALC2">2. Bảng 2: Công thức tính thủ công (R, S, T, U)</button>
+        <button type="button" class="tab-btn" data-tab="TAB_OV_DAY">3. Tổng hợp Quá tải ngày (Giờ)</button>
+        <button type="button" class="tab-btn" data-tab="TAB_V_DAY">4. Tổng hợp Điện áp Cao/Thấp ngày</button>
+        <button type="button" class="tab-btn" data-tab="TAB_UNB_DAY">5. Tổng hợp Lệch pha ngày</button>
+        <button type="button" class="tab-btn" data-tab="TAB_MONTH">6. Tổng hợp Tháng (Tải Max & Áp)</button>
+      </div>
+
+      <!-- TAB 1: BẢNG DỮ LIỆU 24H -->
+      <div id="view-24h">
+        <div id="manual-add-box" class="card hidden" style="border:2px solid #1d4ed8;">
+          <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:10px;">➕ Nhập thông số vận hành tại một thời điểm (Bảng 1):</div>
+          <div class="grid-4">
+            <div><label style="font-size:11px;font-weight:600;">Thời gian (dd/mm/yyyy HH:MM)</label><input type="text" id="in-time" class="input-ctrl" value="30/12/2026 19:30" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp Pha A (V)</label><input type="number" step="0.1" id="in-ua" class="input-ctrl" value="225.5" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp Pha B (V) (0 nếu -)</label><input type="number" step="0.1" id="in-ub" class="input-ctrl" value="0" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp Pha C (V)</label><input type="number" step="0.1" id="in-uc" class="input-ctrl" value="227.2" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện Pha A (A)</label><input type="number" step="0.1" id="in-ia" class="input-ctrl" value="41.0" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện Pha B (A) (0 nếu -)</label><input type="number" step="0.1" id="in-ib" class="input-ctrl" value="0" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện Pha C (A)</label><input type="number" step="0.1" id="in-ic" class="input-ctrl" value="48.28" /></div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button type="button" id="btn-save-row" class="btn-blue">Lưu vào bảng 24h</button>
+            <button type="button" id="btn-cancel-row" class="btn-light">Đóng</button>
+          </div>
+        </div>
+
+        <div class="card" style="padding:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="search-24h" class="input-ctrl" style="max-width:340px;" placeholder="🔍 Lọc theo thời gian hoặc mã/tên trạm..." />
+          <select id="filter-24h" class="input-ctrl" style="max-width:280px;">
+            <option value="ALL">Hiển thị tất cả mốc thời gian 24h</option>
+            <option value="OV">Chỉ hiện mốc Quá tải trạm/pha (≥100%)</option>
+            <option value="UNB">Chỉ hiện mốc Lệch pha (≥15%)</option>
+            <option value="VOLT">Chỉ hiện mốc Điện áp Cao/Thấp</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Mã điểm đo</th>
+                <th>Tên trạm</th>
+                <th>Thời gian</th>
+                <th class="text-center">U<sub>A</sub> (V)</th>
+                <th class="text-center">U<sub>B</sub> (V)</th>
+                <th class="text-center">U<sub>C</sub> (V)</th>
+                <th class="text-center">I<sub>A</sub> (A)</th>
+                <th class="text-center">I<sub>B</sub> (A)</th>
+                <th class="text-center">I<sub>C</sub> (A)</th>
+                <th class="text-center" style="background:#dbeafe;">% Tải trạm [R]</th>
+                <th class="text-center" style="background:#dbeafe;">% Tải pha [S]</th>
+                <th class="text-center" style="background:#dbeafe;">% Lệch pha [T]</th>
+                <th class="text-center" style="background:#dbeafe;">Điện áp TB [U]</th>
+                <th class="text-center">KQ Quá tải</th>
+                <th class="text-center">KQ Lệch pha</th>
+                <th class="text-center">KQ Điện áp [V]</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-24h"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: BẢNG 2 CÔNG THỨC THỦ CÔNG -->
+      <div id="view-calc2" class="hidden">
+        <div class="card">
+          <h3 style="font-size:15px;color:#002b5c;margin-bottom:10px;">🧮 BẢNG 2: CÔNG THỨC TÍNH THỦ CÔNG CHUẨN EXCEL (CỘT R, S, T, U, V)</h3>
+          <div class="formula-note">
+            <strong>1. % Tải trạm [Ô R3]:</strong> <code>=SUM(O3:Q3) / (F3 * G3) * 100</code><br/>
+            <strong>2. % Tải pha [Ô S3]:</strong> <code>=IF(MAX(O3:Q3)=0; "0,00"; TEXT(IFERROR(MAX(O3:Q3)/F3*100; 0); "0,00") &amp; IF(IFERROR(MAX(O3:Q3)/F3; 0)&gt;=1; " (Pha " &amp; INDEX($O$2:$Q$2; MATCH(MAX(O3:Q3); O3:Q3; 0)) &amp; ")"; ""))</code><br/>
+            <strong>3. % Lệch pha [Ô T3]:</strong> <code>=IF(COUNTIF(O3:Q3;"&gt;0")&lt;2; 0; (MAX(O3:Q3)-MINIFS(O3:Q3;O3:Q3;"&gt;0"))/MAX(O3:Q3)*100)</code><br/>
+            <strong>4. Điện áp TB [Ô U3]:</strong> <code>=LET(a;IFERROR(--L3;0);b;IFERROR(--M3;0);c;IFERROR(--N3;0);n;--(a&gt;0)+--(b&gt;0)+--(c&gt;0);IF(n=0;"";(a+b+c)/n))</code>
+          </div>
+
+          <div class="grid-4">
+            <div><label style="font-size:11px;font-weight:600;">CS kVA [E3]</label><input type="text" id="m-cs" class="input-ctrl" value="2x37,5" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Định mức I<sub>đm</sub> [F3] (A)</label><input type="number" step="0.001" id="m-idm" class="input-ctrl" value="168.750" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Pha [G3] (2 hoặc 3)</label><input type="number" id="m-pha" class="input-ctrl" value="2" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp A [L3] (V)</label><input type="number" step="0.01" id="m-ua" class="input-ctrl" value="226.00" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp B [M3] (V) (0 nếu -)</label><input type="number" step="0.01" id="m-ub" class="input-ctrl" value="0" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Điện áp C [N3] (V)</label><input type="number" step="0.01" id="m-uc" class="input-ctrl" value="227.30" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện A [O3] (A)</label><input type="number" step="0.01" id="m-ia" class="input-ctrl" value="29.20" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện B [P3] (A) (0 nếu -)</label><input type="number" step="0.01" id="m-ib" class="input-ctrl" value="0" /></div>
+            <div><label style="font-size:11px;font-weight:600;">Dòng điện C [Q3] (A)</label><input type="number" step="0.01" id="m-ic" class="input-ctrl" value="50.20" /></div>
+          </div>
+
+          <div class="manual-result" id="manual-out"></div>
+        </div>
+      </div>
+
+      <!-- CÁC TAB TỔNG HỢP (3, 4, 5, 6) -->
+      <div id="view-summary" class="hidden">
+        <div class="table-wrap">
+          <table>
+            <thead id="sum-head"></thead>
+            <tbody id="sum-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var activeTab = 'TAB_24H';
+    var rows24h = [];
+
+    // Đúng chính xác 4 công thức Excel trong ảnh R3, S3, T3, U3
+    function evaluateRow(r, idm, pha) {
+      var F3 = parseFloat(idm) || 168.75;
+      var G3 = parseInt(pha, 10) || 2;
+      var L3 = parseFloat(r.ua) || 0;
+      var M3 = parseFloat(r.ub) || 0;
+      var N3 = parseFloat(r.uc) || 0;
+      var O3 = parseFloat(r.ia) || 0;
+      var P3 = parseFloat(r.ib) || 0;
+      var Q3 = parseFloat(r.ic) || 0;
+
+      // R3: % Tải trạm = SUM(O3:Q3) / (F3 * G3) * 100
+      var denom = F3 * G3;
+      var taiTram = denom > 0 ? ((O3 + P3 + Q3) / denom) * 100 : 0;
+
+      // S3: % Tải pha = MAX(O3:Q3) / F3 * 100 + ghi chú pha nếu >= 100%
+      var arrI = [O3, P3, Q3];
+      var phaNames = ['A', 'B', 'C'];
+      var maxI = Math.max(O3, P3, Q3);
+      var taiPhaNum = (F3 > 0 && maxI > 0) ? (maxI / F3) * 100 : 0;
+      var taiPhaText = taiPhaNum.toFixed(2).replace('.', ',');
+      if (maxI > 0 && F3 > 0 && (maxI / F3) >= 1) {
+        var idxMax = arrI.indexOf(maxI);
+        taiPhaText += ' (Pha ' + phaNames[idxMax] + ')';
+      }
+
+      // T3: % Lệch pha = IF(COUNTIF(O3:Q3;">0")<2; 0; (MAX(O3:Q3)-MINIFS(O3:Q3;O3:Q3;">0"))/MAX(O3:Q3)*100)
+      var posI = arrI.filter(function(v) { return v > 0; });
+      var lechPha = 0;
+      if (posI.length >= 2) {
+        var minPosI = Math.min.apply(null, posI);
+        lechPha = maxI > 0 ? ((maxI - minPosI) / maxI) * 100 : 0;
+      }
+
+      // U3: Điện áp TB = LET(a;L3;b;M3;c;N3;n;--(a>0)+--(b>0)+--(c>0);IF(n=0;"";(a+b+c)/n))
+      var posU = [L3, M3, N3].filter(function(v) { return v > 0; });
+      var dienApTB = posU.length > 0 ? posU.reduce(function(a, b) { return a + b; }, 0) / posU.length : 0;
+      var uMax = posU.length > 0 ? Math.max.apply(null, posU) : 0;
+      var uMin = posU.length > 0 ? Math.min.apply(null, posU) : 0;
+
+      // Đánh giá
+      var isOverload = (taiTram >= 100 || taiPhaNum >= 100);
+      var kqTai = taiTram >= 100 ? 'Quá tải trạm' : (taiPhaNum >= 100 ? 'Quá tải pha' : (taiTram >= 80 || taiPhaNum >= 80 ? 'Mang tải cao' : 'BT'));
+      var kqLech = lechPha >= 15 ? 'Lệch pha' : 'BT';
+      var kqAp = 'BT';
+      if (uMax >= 240) kqAp = 'Cao (≥240V)';
+      else if (uMin > 0 && uMin < 198) kqAp = 'Thấp (<198V)';
+
+      return {
+        taiTram: Number(taiTram.toFixed(2)),
+        taiPhaNum: Number(taiPhaNum.toFixed(2)),
+        taiPhaText: taiPhaText,
+        lechPha: Number(lechPha.toFixed(2)),
+        dienApTB: Number(dienApTB.toFixed(2)),
+        uMax: uMax,
+        uMin: uMin,
+        isOverload: isOverload,
+        kqTai: kqTai,
+        kqLech: kqLech,
+        kqAp: kqAp
+      };
+    }
+
+    function getSample24h() {
+      var ma = 'PB0909T000101001';
+      var ten = 'Trạm trụ 01 NR Bưng Cát';
+      var raw = [
+        ['30/12/2026 00:00', 226.00, 0, 227.30, 29.20, 0, 50.20],
+        ['30/12/2026 01:00', 224.80, 0, 226.10, 27.44, 0, 49.36],
+        ['30/12/2026 01:30', 225.50, 0, 227.20, 41.00, 0, 48.28],
+        ['30/12/2026 02:00', 226.00, 0, 227.40, 33.56, 0, 51.76],
+        ['30/12/2026 03:30', 225.90, 0, 227.20, 32.60, 0, 58.56],
+        ['30/12/2026 07:30', 218.20, 0, 219.50, 142.50, 0, 175.40],
+        ['30/12/2026 10:30', 215.40, 0, 216.80, 165.20, 0, 184.60],
+        ['30/12/2026 18:30', 196.50, 0, 197.80, 158.00, 0, 179.20],
+        ['30/12/2026 19:00', 195.80, 0, 196.90, 162.40, 0, 181.50],
+        ['30/12/2026 23:30', 241.20, 0, 242.50, 24.50, 0, 46.80]
+      ];
+      return raw.map(function(x) {
+        return { ma: ma, ten: ten, time: x[0], ua: x[1], ub: x[2], uc: x[3], ia: x[4], ib: x[5], ic: x[6] };
+      });
+    }
+
+    function refreshAll() {
+      var idm = parseFloat(document.getElementById('cfg-idm').value) || 168.75;
+      var pha = parseInt(document.getElementById('cfg-pha').value, 10) || 2;
+      var q = (document.getElementById('search-24h').value || '').toLowerCase();
+      var f = document.getElementById('filter-24h').value;
+
+      var ovCount = 0, maxTram = 0, maxPha = 0, unbCount = 0, maxUnb = 0, vhCount = 0, vlCount = 0, uMaxAll = 0, uMinAll = 999;
+
+      var htmlRows = [];
+      rows24h.forEach(function(r, idx) {
+        var ev = evaluateRow(r, idm, pha);
+        if (ev.isOverload) ovCount++;
+        if (ev.taiTram > maxTram) maxTram = ev.taiTram;
+        if (ev.taiPhaNum > maxPha) maxPha = ev.taiPhaNum;
+        if (ev.lechPha >= 15) unbCount++;
+        if (ev.lechPha > maxUnb) maxUnb = ev.lechPha;
+        if (ev.uMax >= 240) vhCount++;
+        if (ev.uMin > 0 && ev.uMin < 198) vlCount++;
+        if (ev.uMax > uMaxAll) uMaxAll = ev.uMax;
+        if (ev.uMin > 0 && ev.uMin < uMinAll) uMinAll = ev.uMin;
+
+        var matchTxt = (r.ma + ' ' + r.ten + ' ' + r.time).toLowerCase().indexOf(q) > -1;
+        if (!matchTxt) return;
+        if (f === 'OV' && !ev.isOverload) return;
+        if (f === 'UNB' && ev.lechPha < 15) return;
+        if (f === 'VOLT' && ev.kqAp === 'BT') return;
+
+        var bTai = ev.isOverload ? '<span class="badge b-red">' + ev.kqTai + '</span>' : (ev.taiTram >= 80 || ev.taiPhaNum >= 80 ? '<span class="badge b-amber">' + ev.kqTai + '</span>' : '<span class="badge b-green">BT</span>');
+        var bLech = ev.lechPha >= 15 ? '<span class="badge b-amber">' + ev.kqLech + '</span>' : '<span class="badge b-green">BT</span>';
+        var bAp = ev.kqAp !== 'BT' ? '<span class="badge b-red">' + ev.kqAp + '</span>' : '<span class="badge b-green">BT</span>';
+
+        htmlRows.push('<tr>' +
+          '<td class="text-center">' + (idx + 1) + '</td>' +
+          '<td class="mono">' + r.ma + '</td>' +
+          '<td>' + r.ten + '</td>' +
+          '<td class="mono">' + r.time + '</td>' +
+          '<td class="text-right">' + (r.ua > 0 ? r.ua.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right">' + (r.ub > 0 ? r.ub.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right">' + (r.uc > 0 ? r.uc.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right">' + (r.ia > 0 ? r.ia.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right">' + (r.ib > 0 ? r.ib.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right">' + (r.ic > 0 ? r.ic.toFixed(2) : '-') + '</td>' +
+          '<td class="text-right" style="font-weight:700;background:#eff6ff;color:' + (ev.taiTram >= 100 ? '#dc2626' : '#1e3a8a') + ';">' + ev.taiTram.toFixed(2) + '%</td>' +
+          '<td class="text-right" style="font-weight:700;background:#eff6ff;color:' + (ev.taiPhaNum >= 100 ? '#dc2626' : '#1e3a8a') + ';">' + ev.taiPhaText + '</td>' +
+          '<td class="text-right" style="font-weight:700;background:#eff6ff;color:' + (ev.lechPha >= 15 ? '#d97706' : '#1e3a8a') + ';">' + ev.lechPha.toFixed(2) + '%</td>' +
+          '<td class="text-right" style="background:#eff6ff;">' + (ev.dienApTB > 0 ? ev.dienApTB.toFixed(2) : '-') + '</td>' +
+          '<td class="text-center">' + bTai + '</td>' +
+          '<td class="text-center">' + bLech + '</td>' +
+          '<td class="text-center">' + bAp + '</td>' +
+        '</tr>');
+      });
+
+      document.getElementById('tbody-24h').innerHTML = htmlRows.join('');
+      document.getElementById('kpi-ov').textContent = ovCount + ' lần';
+      document.getElementById('kpi-ov-sub').textContent = 'Tải trạm Max: ' + maxTram.toFixed(2) + '% | Tải pha Max: ' + maxPha.toFixed(2) + '%';
+      document.getElementById('kpi-unb').textContent = unbCount + ' lần';
+      document.getElementById('kpi-unb-sub').textContent = 'Lệch pha Max: ' + maxUnb.toFixed(2) + '%';
+      document.getElementById('kpi-vh').textContent = vhCount + ' lần';
+      document.getElementById('kpi-vh-sub').textContent = 'Umax: ' + uMaxAll + ' V';
+      document.getElementById('kpi-vl').textContent = vlCount + ' lần';
+      document.getElementById('kpi-vl-sub').textContent = 'Umin: ' + (uMinAll === 999 ? 0 : uMinAll) + ' V';
+
+      renderSummaryTabs(idm, pha);
+    }
+
+    function renderSummaryTabs(idm, pha) {
+      var head = document.getElementById('sum-head');
+      var body = document.getElementById('sum-body');
+      var cs = document.getElementById('cfg-cs').value;
+
+      var map = {};
+      rows24h.forEach(function(r) {
+        if (!map[r.ma]) {
+          map[r.ma] = {
+            ma: r.ma, ten: r.ten, cs: cs,
+            ovTimes: [], maxTram: 0, maxPha: 0,
+            vhTimes: [], vlTimes: [], uMax: 0, uMin: 999,
+            unbTimes: [], maxUnb: 0
+          };
+        }
+        var st = map[r.ma];
+        var ev = evaluateRow(r, idm, pha);
+        if (ev.taiTram > st.maxTram) st.maxTram = ev.taiTram;
+        if (ev.taiPhaNum > st.maxPha) st.maxPha = ev.taiPhaNum;
+        if (ev.isOverload) st.ovTimes.push(r.time + ' (Trạm ' + ev.taiTram + '% | Pha ' + ev.taiPhaNum + '%)');
+        if (ev.uMax > st.uMax) st.uMax = ev.uMax;
+        if (ev.uMin > 0 && ev.uMin < st.uMin) st.uMin = ev.uMin;
+        if (ev.uMax >= 240) st.vhTimes.push(r.time + ' (' + ev.uMax + 'V)');
+        if (ev.uMin > 0 && ev.uMin < 198) st.vlTimes.push(r.time + ' (' + ev.uMin + 'V)');
+        if (ev.lechPha > st.maxUnb) st.maxUnb = ev.lechPha;
+        if (ev.lechPha >= 15) st.unbTimes.push(r.time + ' (' + ev.lechPha + '%)');
+      });
+
+      var list = Object.keys(map).map(function(k) { return map[k]; });
+
+      if (activeTab === 'TAB_OV_DAY') {
+        head.innerHTML = '<tr><th>Mã điểm đo / TBA</th><th>Tên trạm biến áp</th><th class="text-center">CS kVA</th><th class="text-center">% Tải trạm Max</th><th class="text-center">% Tải pha Max</th><th class="text-center">Số lần ≥100%</th><th>Giờ quá tải tương ứng</th></tr>';
+        body.innerHTML = list.map(function(s) {
+          return '<tr><td class="mono">' + s.ma + '</td><td style="font-weight:600;">' + s.ten + '</td><td class="text-center">' + s.cs + '</td>' +
+            '<td class="text-center"><span class="badge ' + (s.maxTram >= 100 ? 'b-red' : 'b-blue') + '">' + s.maxTram.toFixed(2) + '%</span></td>' +
+            '<td class="text-center"><span class="badge ' + (s.maxPha >= 100 ? 'b-red' : 'b-blue') + '">' + s.maxPha.toFixed(2) + '%</span></td>' +
+            '<td class="text-center" style="font-weight:700;color:#dc2626;">' + s.ovTimes.length + ' lần</td>' +
+            '<td style="white-space:normal;font-size:12px;">' + (s.ovTimes.length ? s.ovTimes.join('; ') : 'Không quá tải') + '</td></tr>';
+        }).join('');
+      }
+      else if (activeTab === 'TAB_V_DAY') {
+        head.innerHTML = '<tr><th>Mã điểm đo / TBA</th><th>Tên trạm biến áp</th><th class="text-center">CS kVA</th><th class="text-center">Số lần Cao ≥240V</th><th class="text-center">Số lần Thấp &lt;198V</th><th class="text-center">Umax / Umin (V)</th><th>Thời gian vi phạm điện áp</th></tr>';
+        body.innerHTML = list.map(function(s) {
+          var times = s.vhTimes.concat(s.vlTimes);
+          return '<tr><td class="mono">' + s.ma + '</td><td style="font-weight:600;">' + s.ten + '</td><td class="text-center">' + s.cs + '</td>' +
+            '<td class="text-center" style="font-weight:700;color:#dc2626;">' + s.vhTimes.length + '</td>' +
+            '<td class="text-center" style="font-weight:700;color:#d97706;">' + s.vlTimes.length + '</td>' +
+            '<td class="text-center">' + s.uMax + 'V / ' + (s.uMin === 999 ? 0 : s.uMin) + 'V</td>' +
+            '<td style="white-space:normal;font-size:12px;">' + (times.length ? times.join('; ') : 'Điện áp bình thường (198V - 239V)') + '</td></tr>';
+        }).join('');
+      }
+      else if (activeTab === 'TAB_UNB_DAY') {
+        head.innerHTML = '<tr><th>Mã điểm đo / TBA</th><th>Tên trạm biến áp</th><th class="text-center">CS kVA</th><th class="text-center">% Lệch pha Max</th><th class="text-center">Số lần ≥15%</th><th>Thời điểm lệch pha tương ứng</th></tr>';
+        body.innerHTML = list.map(function(s) {
+          return '<tr><td class="mono">' + s.ma + '</td><td style="font-weight:600;">' + s.ten + '</td><td class="text-center">' + s.cs + '</td>' +
+            '<td class="text-center"><span class="badge ' + (s.maxUnb >= 15 ? 'b-amber' : 'b-green') + '">' + s.maxUnb.toFixed(2) + '%</span></td>' +
+            '<td class="text-center" style="font-weight:700;">' + s.unbTimes.length + ' lần</td>' +
+            '<td style="white-space:normal;font-size:12px;">' + (s.unbTimes.length ? s.unbTimes.join('; ') : 'Cân pha tốt (<15%)') + '</td></tr>';
+        }).join('');
+      }
+      else if (activeTab === 'TAB_MONTH') {
+        head.innerHTML = '<tr><th>Mã điểm đo / TBA</th><th>Tên trạm biến áp</th><th class="text-center">CS kVA</th><th class="text-center">% Tải trạm Max</th><th class="text-center">% Tải pha Max</th><th class="text-center">Umax tháng (V)</th><th class="text-center">Umin tháng (V)</th><th class="text-center">Lệch pha Max (%)</th></tr>';
+        body.innerHTML = list.map(function(s) {
+          return '<tr><td class="mono">' + s.ma + '</td><td style="font-weight:600;">' + s.ten + '</td><td class="text-center">' + s.cs + '</td>' +
+            '<td class="text-center"><span class="badge ' + (s.maxTram >= 100 ? 'b-red' : 'b-blue') + '">' + s.maxTram.toFixed(2) + '%</span></td>' +
+            '<td class="text-center"><span class="badge ' + (s.maxPha >= 100 ? 'b-red' : 'b-blue') + '">' + s.maxPha.toFixed(2) + '%</span></td>' +
+            '<td class="text-center">' + s.uMax + ' V</td>' +
+            '<td class="text-center">' + (s.uMin === 999 ? 0 : s.uMin) + ' V</td>' +
+            '<td class="text-center">' + s.maxUnb.toFixed(2) + '%</td></tr>';
+        }).join('');
+      }
+    }
+
+    // Bảng 2: Công thức tính thủ công
+    function updateManualTable2() {
+      var idm = parseFloat(document.getElementById('m-idm').value) || 0;
+      var pha = parseFloat(document.getElementById('m-pha').value) || 0;
+      var ua = parseFloat(document.getElementById('m-ua').value) || 0;
+      var ub = parseFloat(document.getElementById('m-ub').value) || 0;
+      var uc = parseFloat(document.getElementById('m-uc').value) || 0;
+      var ia = parseFloat(document.getElementById('m-ia').value) || 0;
+      var ib = parseFloat(document.getElementById('m-ib').value) || 0;
+      var ic = parseFloat(document.getElementById('m-ic').value) || 0;
+
+      var ev = evaluateRow({ ua: ua, ub: ub, uc: uc, ia: ia, ib: ib, ic: ic }, idm, pha);
+      document.getElementById('manual-out').innerHTML =
+        '<div><div style="font-size:11px;color:#64748b;font-weight:700;">% TẢI TRẠM [Ô R3]</div><div style="font-size:20px;font-weight:700;color:#1e3a8a;">' + ev.taiTram.toFixed(2).replace('.', ',') + '%</div></div>' +
+        '<div><div style="font-size:11px;color:#64748b;font-weight:700;">% TẢI PHA [Ô S3]</div><div style="font-size:20px;font-weight:700;color:#1e3a8a;">' + ev.taiPhaText + '</div></div>' +
+        '<div><div style="font-size:11px;color:#64748b;font-weight:700;">% LỆCH PHA [Ô T3]</div><div style="font-size:20px;font-weight:700;color:#d97706;">' + ev.lechPha.toFixed(2).replace('.', ',') + '%</div></div>' +
+        '<div><div style="font-size:11px;color:#64748b;font-weight:700;">ĐIỆN ÁP TB [Ô U3]</div><div style="font-size:20px;font-weight:700;color:#0f172a;">' + (ev.dienApTB > 0 ? ev.dienApTB.toFixed(2).replace('.', ',') : '-') + ' V</div><div style="font-size:11px;">Kết quả [Ô V3]: <b>' + ev.kqAp + '</b></div></div>';
+    }
+
+    ['m-cs', 'm-idm', 'm-pha', 'm-ua', 'm-ub', 'm-uc', 'm-ia', 'm-ib', 'm-ic'].forEach(function(id) {
+      document.getElementById(id).oninput = updateManualTable2;
+    });
+
+    // Đọc file MDAS (.xls / .csv)
+    document.getElementById('mdas-upload').onchange = function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var content = evt.target.result;
+        var parsed = [];
+        if (content.indexOf('<tr') > -1 || content.indexOf('<TR') > -1) {
+          var parser = new DOMParser();
+          var doc = parser.parseFromString(content, 'text/html');
+          var trs = doc.querySelectorAll('tr');
+          for (var i = 0; i < trs.length; i++) {
+            var tds = trs[i].querySelectorAll('td');
+            if (tds.length >= 14) {
+              var ma = (tds[1].textContent || '').trim();
+              if (ma.indexOf('PB09') === 0 || ma.length >= 10) {
+                parsed.push({
+                  ma: ma,
+                  ten: (tds[3].textContent || '').trim(),
+                  time: (tds[4].textContent || '').trim(),
+                  ua: parseFloat((tds[8].textContent || '0').replace(',', '.')) || 0,
+                  ub: parseFloat((tds[9].textContent || '0').replace(',', '.')) || 0,
+                  uc: parseFloat((tds[10].textContent || '0').replace(',', '.')) || 0,
+                  ia: parseFloat((tds[11].textContent || '0').replace(',', '.')) || 0,
+                  ib: parseFloat((tds[12].textContent || '0').replace(',', '.')) || 0,
+                  ic: parseFloat((tds[13].textContent || '0').replace(',', '.')) || 0
+                });
+              }
+            }
+          }
+        } else {
+          var lines = content.split(/\r?\n/);
+          var sep = lines[0] && lines[0].indexOf(';') > -1 ? ';' : ',';
+          for (var j = 1; j < lines.length; j++) {
+            var c = lines[j].split(sep);
+            if (c.length >= 14 && c[1].trim().indexOf('PB09') === 0) {
+              parsed.push({
+                ma: c[1].trim(), ten: c[3].trim(), time: c[4].trim(),
+                ua: parseFloat(c[8].replace(',', '.')) || 0,
+                ub: parseFloat(c[9].replace(',', '.')) || 0,
+                uc: parseFloat(c[10].replace(',', '.')) || 0,
+                ia: parseFloat(c[11].replace(',', '.')) || 0,
+                ib: parseFloat(c[12].replace(',', '.')) || 0,
+                ic: parseFloat(c[13].replace(',', '.')) || 0
+              });
+            }
+          }
+        }
+        if (parsed.length > 0) {
+          rows24h = parsed;
+          document.getElementById('cfg-ma').value = parsed[0].ma;
+          document.getElementById('cfg-ten').value = parsed[0].ten;
+          document.getElementById('file-info').textContent = '✔ Đã nạp ' + parsed.length + ' mốc thời gian từ file MDAS';
+          refreshAll();
+          alert('Đã nạp thành công ' + parsed.length + ' mốc dữ liệu 24h của trạm: ' + parsed[0].ten);
+        } else {
+          alert('Không nhận diện được dữ liệu trong file. Hãy chọn đúng file xuất từ MDAS!');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    };
+
+    var tabs = document.querySelectorAll('.tab-btn');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].onclick = function() {
+        for (var j = 0; j < tabs.length; j++) tabs[j].className = 'tab-btn';
+        this.className = 'tab-btn active';
+        activeTab = this.getAttribute('data-tab');
+        document.getElementById('view-24h').className = activeTab === 'TAB_24H' ? '' : 'hidden';
+        document.getElementById('view-calc2').className = activeTab === 'TAB_CALC2' ? '' : 'hidden';
+        document.getElementById('view-summary').className = (activeTab !== 'TAB_24H' && activeTab !== 'TAB_CALC2') ? '' : 'hidden';
+        if (activeTab === 'TAB_CALC2') updateManualTable2();
+        else refreshAll();
+      };
+    }
+
+    document.getElementById('btn-open-manual-add').onclick = function() {
+      document.getElementById('manual-add-box').className = 'card';
+    };
+    document.getElementById('btn-cancel-row').onclick = function() {
+      document.getElementById('manual-add-box').className = 'card hidden';
+    };
+    document.getElementById('btn-save-row').onclick = function() {
+      rows24h.unshift({
+        ma: document.getElementById('cfg-ma').value,
+        ten: document.getElementById('cfg-ten').value,
+        time: document.getElementById('in-time').value,
+        ua: parseFloat(document.getElementById('in-ua').value) || 0,
+        ub: parseFloat(document.getElementById('in-ub').value) || 0,
+        uc: parseFloat(document.getElementById('in-uc').value) || 0,
+        ia: parseFloat(document.getElementById('in-ia').value) || 0,
+        ib: parseFloat(document.getElementById('in-ib').value) || 0,
+        ic: parseFloat(document.getElementById('in-ic').value) || 0
+      });
+      document.getElementById('manual-add-box').className = 'card hidden';
+      refreshAll();
+    };
+
+    ['cfg-ma', 'cfg-ten', 'cfg-cs', 'cfg-idm', 'cfg-pha'].forEach(function(id) {
+      document.getElementById(id).oninput = refreshAll;
+    });
+    document.getElementById('search-24h').oninput = refreshAll;
+    document.getElementById('filter-24h').onchange = refreshAll;
+    document.getElementById('btn-reset-demo').onclick = function() {
+      rows24h = getSample24h();
+      refreshAll();
+    };
+
+    document.getElementById('btn-export-csv').onclick = function() {
+      var idm = parseFloat(document.getElementById('cfg-idm').value) || 168.75;
+      var pha = parseInt(document.getElementById('cfg-pha').value, 10) || 2;
+      var header = 'Ma_Diem_Do,Ten_Tram,Thoi_Gian,UA,UB,UC,IA,IB,IC,Phan_Tram_Tai_Tram,Phan_Tram_Tai_Pha,Phan_Tram_Lech_Pha,Dien_Ap_TB,KQ_Qua_Tai,KQ_Lech_Pha,KQ_Dien_Ap\n';
+      var body = rows24h.map(function(r) {
+        var ev = evaluateRow(r, idm, pha);
+        return '"' + r.ma + '","' + r.ten + '","' + r.time + '",' + r.ua + ',' + r.ub + ',' + r.uc + ',' + r.ia + ',' + r.ib + ',' + r.ic + ',' +
+          ev.taiTram + ',"' + ev.taiPhaText + '",' + ev.lechPha + ',' + ev.dienApTB + ',"' + ev.kqTai + '","' + ev.kqLech + '","' + ev.kqAp + '"';
+      }).join('\n');
+      var blob = new Blob(['\uFEFF' + header + body], { type: 'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Ket_Qua_Van_Hanh_24h_TBA.csv';
+      a.click();
+    };
+
+    function showApp(u) {
+      document.getElementById('login-screen').className = 'hidden';
+      document.getElementById('app-screen').className = '';
+      document.getElementById('current-user-label').textContent = u;
+      rows24h = getSample24h();
+      refreshAll();
+      updateManualTable2();
+    }
+    document.getElementById('btn-login-submit').onclick = function(e) {
+      e.preventDefault();
+      showApp((document.getElementById('username').value || 'ADMIN').toUpperCase());
+    };
+    document.getElementById('btn-quick-submit').onclick = function(e) {
+      e.preventDefault();
+      showApp('QLVH_PMT');
+    };
+    document.getElementById('btn-logout-link').onclick = function(e) {
+      e.preventDefault();
+      document.getElementById('app-screen').className = 'hidden';
+      document.getElementById('login-screen').className = '';
+    };
+  </script>
+</body>
+</html>
