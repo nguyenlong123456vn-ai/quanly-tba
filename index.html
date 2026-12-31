@@ -719,7 +719,10 @@
       pctLechPha = mxI > 0 ? Number((((mxI - mnI) / mxI) * 100).toFixed(2)) : 0;
     }
 
-    const posU = [ua, ub, uc].filter(v => v > 0);
+    let posU = [ua, ub, uc].filter(v => (pha === 2 ? v > 50 : v > 0));
+    if (pha === 2 && posU.length > 2) {
+      posU = posU.sort((a, b) => b - a).slice(0, 2);
+    }
     const uTB = posU.length ? Number((posU.reduce((a, b) => a + b, 0) / posU.length).toFixed(2)) : 0;
     const maxU = posU.length ? Math.max(...posU) : 0;
     const minU = posU.length ? Math.min(...posU) : 0;
@@ -727,6 +730,7 @@
     let uStatus = 'BT';
     if (maxU >= 240) uStatus = 'Cao';
     else if (minU > 0 && minU < 198) uStatus = 'Thấp';
+
 
     const parts = String(r.time || '').trim().split(/\s+/);
     const datePart = parts[0] || '';
