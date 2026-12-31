@@ -934,5 +934,399 @@
   initCustomEnhancements();
 })();
 </script>
-</body>
-</html>
+<script>
+(function() {
+  const MONTHLY_STORE_KEY = 'tba_pmt_monthly_archive_v1';
+
+  function loadArchive() {
+    try { return JSON.parse(localStorage.getItem(MONTHLY_STORE_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+
+  function saveDayToArchive(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    const archive = loadArchive();
+    const byDate = {};
+    rows.forEach(r => {
+      if (!r.datePart) return;
+      if (!byDate[r.datePart]) byDate[r.datePart] = [];
+      byDate[r.datePart].push(r);
+    });
+
+    Object.keys(byDate).forEach(dateStr => {
+      const stMap = {};
+      byDate[dateStr].forEach(r => {
+        if (!stMap[r.ma]) {
+          stMap[r.ma] = {
+            ma: r.ma, ten: r.ten, cs: r.cs, idm: r.idm, pha: r.so_pha,
+            maxTaiTram: 0, timeMaxTram: '',
+            maxTaiPha: 0, maxPhaName: 'A',
+            maxLechPha: 0,
+            maxU: 0, minU: 999,
+            ovTramHits: 0, ovPhaHits: 0, unbalHits: 0, uHighHits: 0, uLowHits: 0
+          };
+        }
+        const s = stMap[r.ma];
+        if (r.pctTaiTram > s.maxTaiTram) { s.maxTaiTram = r.pctTaiTram; s.timeMaxTram = r.timePart; }
+        if (r.pctTaiPha > s.maxTaiPha) { s.maxTaiPha = r.pctTaiPha; s.maxPhaName = r.maxPhaName; }
+        if (r.pctLechPha > s.maxLechPha) { s.maxLechPha = r.pctLechPha; }
+        if (r.maxU > s.maxU) s.maxU = r.maxU;
+        if (r.minU > 0 && r.minU < s.minU) s.minU = r.minU;
+
+        if (r.pctTaiTram >= 100) s.ovTramHits++;
+        if (r.pctTaiPha >= 100) s.ovPhaHits++;
+        if (r.pctLechPha >= 30) s.unbalHits++;
+        if (r.uStatus === 'Cao') s.uHighHits++;
+        if (r.uStatus === 'Thấp') s.uLowHits++;
+      });
+      archive[dateStr] = Object.values(stMap);
+    });
+
+    try {
+      localStorage.setItem(MONTHLY_STORE_KEY, JSON.stringify(archive));
+    } catch (e) {}
+  }
+
+  let lastRowSig = '';
+  setInterval(() => {
+    if (typeof rawRows !== 'undefined' && rawRows.length > 0) {
+      const sig = `${rawRows.length}_${rawRows[0].ma}_${rawRows[0].datePart}_${rawRows[rawRows.length - 1].datePart}`;
+      if (sig !== lastRowSig) {
+        lastRowSig = sig;
+        saveDayToArchive(rawRows);
+      }
+    }
+  }, 800);
+
+  function parseKVA(csStr) {
+    const s = String(csStr || '').replace(',', '.').trim().toLowerCase();
+    if (s.includes('x')) {
+      const p = s.split('x');
+      return (parseFloat(p[0]) || 1) * (parseFloat(p[1]) || 0);
+    }
+    return parseFloat(s) || 0;
+  }
+
+  function getAvailableMonths(archive) {
+    const set = new Set();
+    Object.keys(archive).forEach(d => {
+      const p = d.split('/');
+      if (p.length === 3) set.add(`${p[1]}/${p[2]}`);
+    });
+    const list = Array.from(set).sort((a, b) => {
+      const [m1, y1] = a.split('/').map(Number);
+      const [m2, y2] = b.split('/').map(Number);
+      return (y2 * 12 + m2) - (y1 * 12 + m1);
+    });
+    if (!list.length) {
+      const curVal = document.getElementById('report-date')?.value || '01/01/2027';
+      const p = curVal.split('/');
+      if (p.length === 3) list.push(`${p[1]}/${p[2]}`);
+    }
+    return list;
+  }
+
+  function summarizeMonth(mmYyyy) {
+    const archive = loadArchive();
+    const days = Object.keys(archive).filter(d => d.endsWith('/' + mmYyyy)).sort();
+    const stAgg = {};
+
+    days.forEach(d => {
+      (archive[d] || []).forEach(s => {
+        if (!stAgg[s.ma]) {
+          stAgg[s.ma] = {
+            ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), idm: s.idm, pha: s.pha,
+            daysTracked: 0,
+            ovTramDays: 0, ovTramHits: 0, maxTaiTram: 0,
+            ovPhaDays: 0, ovPhaHits: 0, maxTaiPha: 0,
+            unbalDays: 0, unbalHits: 0, maxLechPha: 0,
+            uHighDays: 0, uLowDays: 0, maxU: 0, minU: 999
+          };
+        }
+        const a = stAgg[s.ma];
+        a.daysTracked++;
+        if (s.maxTaiTram > a.maxTaiTram) a.maxTaiTram = s.maxTaiTram;
+        if (s.maxTaiPha > a.maxTaiPha) a.maxTaiPha = s.maxTaiPha;
+        if (s.maxLechPha > a.maxLechPha) a.maxLechPha = s.maxLechPha;
+        if (s.maxU > a.maxU) a.maxU = s.maxU;
+        if (s.minU < a.minU) a.minU = s.minU;
+
+        if (s.ovTramHits > 0) { a.ovTramDays++; a.ovTramHits += s.ovTramHits; }
+        if (s.ovPhaHits > 0) { a.ovPhaDays++; a.ovPhaHits += s.ovPhaHits; }
+        if (s.unbalHits > 0) { a.unbalDays++; a.unbalHits += s.unbalHits; }
+        if (s.uHighHits > 0) a.uHighDays++;
+        if (s.uLowHits > 0) a.uLowDays++;
+      });
+    });
+
+    const list = Object.values(stAgg);
+    return {
+      month: mmYyyy,
+      daysCount: days.length,
+      daysList: days,
+      stations: list,
+      ovTramList: list.filter(x => x.ovTramDays > 0).sort((a, b) => b.ovTramDays - a.ovTramDays || b.maxTaiTram - a.maxTaiTram),
+      ovPhaList: list.filter(x => x.ovPhaDays > 0).sort((a, b) => b.ovPhaDays - a.ovPhaDays || b.maxTaiPha - a.maxTaiPha),
+      unbalList: list.filter(x => x.unbalDays > 0).sort((a, b) => b.unbalDays - a.unbalDays || b.maxLechPha - a.maxLechPha),
+      voltList: list.filter(x => x.uHighDays > 0 || x.uLowDays > 0).sort((a, b) => (b.uHighDays + b.uLowDays) - (a.uHighDays + a.uLowDays))
+    };
+  }
+
+  function injectAnalyticsTabs() {
+    const tabBar = document.querySelector('.tabs');
+    if (!tabBar || document.getElementById('btn-tab-month')) return;
+
+    const extraTabs = [
+      { id: 'tab-month', label: '📊 Tổng hợp tháng' },
+      { id: 'tab-compare', label: '📈 So sánh cùng kỳ' },
+      { id: 'tab-swap', label: '🔄 Đề xuất hoán chuyển' }
+    ];
+
+    extraTabs.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-' + t.id;
+      btn.className = 'tab-btn';
+      btn.textContent = t.label;
+      btn.onclick = function() {
+        if (typeof switchTab === 'function') switchTab(t.id, this);
+        renderExtendedTab(t.id);
+      };
+      tabBar.appendChild(btn);
+    });
+
+    const searchBox = document.getElementById('search-box');
+    if (searchBox) {
+      searchBox.addEventListener('input', () => {
+        if (typeof currentTab !== 'undefined' && ['tab-month', 'tab-compare', 'tab-swap'].includes(currentTab)) {
+          renderExtendedTab(currentTab);
+        }
+      });
+    }
+  }
+
+  window.renderExtendedTab = function(tabId) {
+    const wrap = document.getElementById('table-container');
+    if (!wrap) return;
+    const archive = loadArchive();
+    const months = getAvailableMonths(archive);
+    const q = (document.getElementById('search-box')?.value || '').trim().toLowerCase();
+
+    if (tabId === 'tab-month') {
+      const selMonth = window._pmtSelMonth && months.includes(window._pmtSelMonth) ? window._pmtSelMonth : months[0];
+      const subFilter = window._pmtMonthCat || 'ovTram';
+      const data = summarizeMonth(selMonth);
+
+      const activeList = (
+        subFilter === 'ovTram' ? data.ovTramList :
+        subFilter === 'ovPha' ? data.ovPhaList :
+        subFilter === 'unbal' ? data.unbalList : data.voltList
+      ).filter(s => !q || s.ma.toLowerCase().includes(q) || s.ten.toLowerCase().includes(q));
+
+      const rowsHtml = activeList.map((s, i) => {
+        const daysViol = subFilter === 'ovTram' ? s.ovTramDays : subFilter === 'ovPha' ? s.ovPhaDays : subFilter === 'unbal' ? s.unbalDays : (s.uHighDays + s.uLowDays);
+        const hitsViol = subFilter === 'ovTram' ? s.ovTramHits : subFilter === 'ovPha' ? s.ovPhaHits : subFilter === 'unbal' ? s.unbalHits : (s.uHighDays + s.uLowDays);
+        return `<tr>
+          <td>${i + 1}</td>
+          <td class="mono">${s.ma}</td>
+          <td class="left"><b>${s.ten}</b></td>
+          <td>${s.cs}</td>
+          <td>${s.pha}</td>
+          <td><b>${daysViol}</b> / ${s.daysTracked} ngày</td>
+          <td>${hitsViol} kỳ</td>
+          <td class="${s.maxTaiTram >= 100 ? 'val-red' : ''}">${s.maxTaiTram}%</td>
+          <td class="${s.maxTaiPha >= 100 ? 'val-amber' : ''}">${s.maxTaiPha}%</td>
+          <td class="${s.maxLechPha >= 30 ? 'val-red' : ''}">${s.maxLechPha}%</td>
+          <td>${s.maxU}V / ${s.minU < 900 ? s.minU + 'V' : '-'}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="11">Chưa có trạm vi phạm trong nhóm này hoặc chưa nạp dữ liệu ngày của tháng đã chọn.</td></tr>';
+
+      wrap.innerHTML = `
+        <div style="padding:14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="color:#0f172a;">Chọn tháng tổng hợp:</strong>
+            <select id="pmtMonthSelect" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;">
+              ${months.map(m => `<option value="${m}" ${m === selMonth ? 'selected' : ''}>Tháng ${m}</option>`).join('')}
+            </select>
+            <span style="font-size:12.5px;color:#475569;">(Đã lưu dữ liệu <b>${data.daysCount}</b> ngày: ${data.daysList.slice(-5).join(', ')}${data.daysCount > 5 ? '...' : ''})</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="window._pmtMonthCat='ovTram';renderExtendedTab('tab-month')" class="btn ${subFilter==='ovTram'?'btn-blue':'btn-light'}">Quá tải trạm (${data.ovTramList.length})</button>
+            <button type="button" onclick="window._pmtMonthCat='ovPha';renderExtendedTab('tab-month')" class="btn ${subFilter==='ovPha'?'btn-blue':'btn-light'}">Quá tải pha (${data.ovPhaList.length})</button>
+            <button type="button" onclick="window._pmtMonthCat='unbal';renderExtendedTab('tab-month')" class="btn ${subFilter==='unbal'?'btn-blue':'btn-light'}">Lệch pha ≥30% (${data.unbalList.length})</button>
+            <button type="button" onclick="window._pmtMonthCat='volt';renderExtendedTab('tab-month')" class="btn ${subFilter==='volt'?'btn-blue':'btn-light'}">ĐA Cao/Thấp (${data.voltList.length})</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Stt</th>
+              <th>Mã điểm đo</th>
+              <th>Tên điểm đo</th>
+              <th>Công suất<br>(kVA)</th>
+              <th>Số pha</th>
+              <th>Số ngày<br>vi phạm</th>
+              <th>Tổng số kỳ<br>vi phạm</th>
+              <th>% Tải trạm<br>Max tháng</th>
+              <th>% Tải pha<br>Max tháng</th>
+              <th>% Lệch pha<br>Max tháng</th>
+              <th>ĐA Max / Min<br>(V)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('pmtMonthSelect')?.addEventListener('change', function() {
+        window._pmtSelMonth = this.value;
+        renderExtendedTab('tab-month');
+      });
+    }
+
+    else if (tabId === 'tab-compare') {
+      const mCur = window._pmtCmpCur && months.includes(window._pmtCmpCur) ? window._pmtCmpCur : months[0];
+      const mPrev = window._pmtCmpPrev && months.includes(window._pmtCmpPrev) ? window._pmtCmpPrev : (months[1] || months[0]);
+      const dCur = summarizeMonth(mCur);
+      const dPrev = summarizeMonth(mPrev);
+
+      const fmtDiff = (cur, prev) => {
+        const diff = cur - prev;
+        if (diff === 0) return '0 (Không đổi)';
+        const pct = prev > 0 ? ` (${diff > 0 ? '+' : ''}${Math.round((diff / prev) * 100)}%)` : '';
+        return diff > 0
+          ? `<span class="val-red">▲ +${diff} trạm${pct}</span>`
+          : `<span class="val-green">▼ ${diff} trạm${pct}</span>`;
+      };
+
+      const rowsCmp = [
+        { name: 'Trạm quá tải toàn trạm (≥ 100%)', c: dCur.ovTramList.length, p: dPrev.ovTramList.length },
+        { name: 'Trạm quá tải pha (≥ 100%)', c: dCur.ovPhaList.length, p: dPrev.ovPhaList.length },
+        { name: 'Trạm lệch pha vượt ngưỡng (≥ 30%)', c: dCur.unbalList.length, p: dPrev.unbalList.length },
+        { name: 'Trạm điện áp Cao (≥240V) / Thấp (<198V)', c: dCur.voltList.length, p: dPrev.voltList.length }
+      ];
+
+      wrap.innerHTML = `
+        <div style="padding:14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+          <strong>Kỳ báo cáo:</strong>
+          <select id="pmtCmpCurSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;">
+            ${months.map(m => `<option value="${m}" ${m === mCur ? 'selected' : ''}>Tháng ${m}</option>`).join('')}
+          </select>
+          <strong>So với cùng kỳ / kỳ trước:</strong>
+          <select id="pmtCmpPrevSel" style="padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;">
+            ${months.map(m => `<option value="${m}" ${m === mPrev ? 'selected' : ''}>Tháng ${m}</option>`).join('')}
+          </select>
+          <span style="font-size:12px;color:#64748b;">(Nạp thêm dữ liệu MDAS của tháng trước hoặc năm trước để hệ thống tự động đối chiếu)</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Stt</th>
+              <th>Chỉ tiêu theo dõi vận hành</th>
+              <th>Tháng ${mCur}<br>(${dCur.daysCount} ngày dữ liệu)</th>
+              <th>Tháng ${mPrev}<br>(${dPrev.daysCount} ngày dữ liệu)</th>
+              <th>Chênh lệch tăng / giảm</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsCmp.map((r, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td class="left"><b>${r.name}</b></td>
+                <td><b>${r.c}</b> trạm</td>
+                <td><b>${r.p}</b> trạm</td>
+                <td>${fmtDiff(r.c, r.p)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('pmtCmpCurSel')?.addEventListener('change', function() { window._pmtCmpCur = this.value; renderExtendedTab('tab-compare'); });
+      document.getElementById('pmtCmpPrevSel')?.addEventListener('change', function() { window._pmtCmpPrev = this.value; renderExtendedTab('tab-compare'); });
+    }
+
+    else if (tabId === 'tab-swap') {
+      const selMonth = window._pmtSwapMonth && months.includes(window._pmtSwapMonth) ? window._pmtSwapMonth : months[0];
+      const data = summarizeMonth(selMonth);
+
+      const minDaysReq = data.daysCount >= 2 ? 2 : 1;
+      const overloaded = data.stations
+        .filter(s => s.ovTramDays >= minDaysReq && s.kva > 0)
+        .sort((a, b) => b.ovTramDays - a.ovTramDays || b.maxTaiTram - a.maxTaiTram);
+
+      const underloaded = data.stations
+        .filter(s => s.maxTaiTram > 0 && s.maxTaiTram <= 40 && s.kva > 0)
+        .sort((a, b) => a.maxTaiTram - b.maxTaiTram);
+
+      const usedUnder = new Set();
+      const proposals = overloaded.map(ov => {
+        const match = underloaded.find(un =>
+          !usedUnder.has(un.ma) &&
+          un.pha === ov.pha &&
+          un.kva > ov.kva &&
+          (ov.maxTaiTram * (ov.kva / un.kva)) <= 85
+        );
+        if (match) usedUnder.add(match.ma);
+
+        const newOvPct = match ? Math.round(ov.maxTaiTram * (ov.kva / match.kva)) : null;
+        const newUnPct = match ? Math.round(match.maxTaiTram * (match.kva / ov.kva)) : null;
+        return { ov, match, newOvPct, newUnPct };
+      }).filter(p => !q || p.ov.ma.toLowerCase().includes(q) || p.ov.ten.toLowerCase().includes(q) || (p.match && p.match.ten.toLowerCase().includes(q)));
+
+      const swapRowsHtml = proposals.map((p, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="left"><span class="mono">${p.ov.ma}</span><br><b>${p.ov.ten}</b></td>
+          <td><b>${p.ov.cs} kVA</b> (${p.ov.pha}P)<br><span class="val-red">Max: ${p.ov.maxTaiTram}% (${p.ov.ovTramDays} ngày)</span></td>
+          <td class="left">${p.match
+            ? `<span class="mono">${p.match.ma}</span><br><b style="color:#0369a1;">${p.match.ten}</b>`
+            : '<span style="color:#94a3b8;font-style:italic;">Chưa có trạm non tải cùng pha phù hợp — Đề xuất nâng CS từ kho</span>'}</td>
+          <td>${p.match ? `<b>${p.match.cs} kVA</b> (${p.match.pha}P)<br><span class="val-green">Max: ${p.match.maxTaiTram}%</span>` : '-'}</td>
+          <td>${p.match
+            ? `<span class="pill pill-green">Trạm 1: ${p.ov.maxTaiTram}% → <b>${p.newOvPct}%</b></span><br><span class="pill pill-amber" style="margin-top:4px;display:inline-block;">Trạm 2: ${p.match.maxTaiTram}% → <b>${p.newUnPct}%</b></span>`
+            : '<span class="pill pill-red">Cần cấp mới MBA lớn hơn</span>'}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">Không có trạm quá tải liên tục trong tháng này.</td></tr>';
+
+      wrap.innerHTML = `
+        <div style="padding:14px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <strong style="color:#14532d;">Phân tích hoán chuyển MBA — Tháng ${selMonth}:</strong>
+            <span style="font-size:12.5px;color:#166534;margin-left:6px;">
+              Tìm thấy <b>${overloaded.length}</b> trạm quá tải liên tục &amp; <b>${underloaded.length}</b> trạm non tải liên tục (≤ 40%).
+            </span>
+          </div>
+          <select id="pmtSwapMonthSel" style="padding:5px 10px;border:1px solid #86efac;border-radius:6px;font-weight:700;">
+            ${months.map(m => `<option value="${m}" ${m === selMonth ? 'selected' : ''}>Tháng ${m}</option>`).join('')}
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Stt</th>
+              <th>Trạm quá tải liên tục<br>(Cần nâng CS)</th>
+              <th>CS hiện tại &amp;<br>% Tải Max</th>
+              <th>Trạm non tải liên tục đề xuất hoán chuyển<br>(Cùng số pha, tải ≤ 40%)</th>
+              <th>CS trạm non tải &amp;<br>% Tải Max</th>
+              <th>Dự kiến % tải<br>sau hoán chuyển</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${swapRowsHtml}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('pmtSwapMonthSel')?.addEventListener('change', function() {
+        window._pmtSwapMonth = this.value;
+        renderExtendedTab('tab-swap');
+      });
+    }
+  };
+
+  injectAnalyticsTabs();
+})();
+</script>
+
