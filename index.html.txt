@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCMS - HỆ THỐNG QUẢN LÝ VẬN HÀNH TBA 24H - ĐL PHƯỚC MỸ TRUNG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; font-size: 13px; }
+    .hidden { display: none !important; }
+    .evn-header { background: linear-gradient(90deg, #002b5c 0%, #0055a5 100%); color: #fff; }
+    
+    /* Đăng nhập */
+    #login-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; padding: 16px; }
+    .login-card { background: #fff; border-radius: 12px; box-shadow: 0 20px 25px rgba(0,0,0,0.3); width: 100%; max-width: 420px; overflow: hidden; }
+    .login-top { padding: 24px; text-align: center; }
+    .logo-circle { width: 60px; height: 60px; background: #fff; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #dc2626; font-weight: bold; }
+    .login-body { padding: 24px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .input-ctrl { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; outline: none; }
+    .input-ctrl:focus { border-color: #1d4ed8; }
+    .btn { display: inline-block; padding: 9px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; text-align: center; text-decoration: none; }
+    .btn-primary { background: #1d4ed8; color: #fff; width: 100%; }
+    .btn-quick { background: #059669; color: #fff; width: 100%; margin-top: 8px; }
+    
+    /* Navbar */
+    .navbar { padding: 10px 20px; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .nav-inner { max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { width: 38px; height: 38px; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #dc2626; font-weight: bold; }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+    .brand p { font-size: 11px; color: #bfdbfe; }
+    
+    /* Layout */
+    .container { max-width: 1400px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-light { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-red { background: #dc2626; color: #fff; padding: 6px 12px; font-size: 12px; }
+    
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi-card { background: #fff; padding: 14px; border-radius: 9px; border: 1px solid #e2e8f0; border-left: 5px solid #2563eb; }
+    .kpi-card.red { border-left-color: #dc2626; }
+    .kpi-card.amber { border-left-color: #d97706; }
+    .kpi-card.purple { border-left-color: #7c3aed; }
+    .kpi-title { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+    
+    /* Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tab-btn { padding: 8px 14px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 12px; cursor: pointer; }
+    .tab-btn.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    
+    /* Table */
+    .table-wrap { overflow-x: auto; background: #fff; border-radius: 9px; border: 1px solid #cbd5e1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #bbf7d0; color: #14532d; font-weight: 700; padding: 9px 8px; border: 1px solid #86efac; text-align: center; white-space: nowrap; }
+    td { padding: 8px; border: 1px solid #e2e8f0; text-align: center; }
+    td.left { text-align: left; }
+    tbody tr { cursor: pointer; transition: background 0.15s; }
+    tbody tr:hover { background: #eff6ff; }
+    .station-link { color: #0055a5; font-weight: 600; text-decoration: underline; }
+    .mono { font-family: Consolas, monospace; font-weight: 700; color: #1e3a8a; }
+    .val-red { color: #dc2626; font-weight: 700; }
+    .val-amber { color: #d97706; font-weight: 700; }
+    .val-green { color: #16a34a; font-weight: 700; }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .pill-red { background: #fee2e2; color: #991b1b; }
+    .pill-amber { background: #fef3c7; color: #92400e; }
+    .pill-green { background: #dcfce7; color: #166534; }
+    
+    /* Modal Chi tiết trạm */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 1050px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.35); }
+    .modal-header { background: #002b5c; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .detail-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .dkpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
+    .dkpi-label { font-size: 11px; color: #64748b; font-weight: 600; }
+    .dkpi-num { font-size: 17px; font-weight: 700; margin-top: 2px; color: #0f172a; }
+    
+    /* Biểu đồ cột CSS 24h */
+    .chart-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+    .chart-title { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .bars-wrap { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding-top: 18px; border-bottom: 1px solid #94a3b8; position: relative; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+    .bar-fill { width: 100%; max-width: 24px; background: #3b82f6; border-radius: 3px 3px 0 0; position: relative; transition: height 0.3s; }
+    .bar-fill.over { background: #dc2626; }
+    .bar-val { font-size: 9px; font-weight: 700; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    .bar-lbl { font-size: 9px; color: #475569; margin-top: 4px; transform: rotate(-35deg); white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="evn-header login-top">
+        <div class="logo-circle">⚡</div>
+        <h2 style="font-size:16px;text-transform:uppercase;">Hệ Thống Quản Lý Lưới Điện - TBA</h2>
+        <p style="font-size:12px;color:#bfdbfe;margin-top:4px;">ĐIỆN LỰC PHƯỚC MỸ TRUNG • GIÁM SÁT 24H</p>
+      </div>
+      <div class="login-body">
+        <div class="form-group">
+          <label>Tên đăng nhập</label>
+          <input type="text" id="username" class="input-ctrl" value="admin" />
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" class="input-ctrl" value="123456" />
+        </div>
+        <button type="button" onclick="enterApp('ADMIN')" class="btn btn-primary">Đăng nhập hệ thống</button>
+        <button type="button" onclick="enterApp('TỔ QLVH')" class="btn btn-quick">⚡ Vào nhanh Tổ QLVH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GIAO DIỆN CHÍNH -->
+  <div id="app-screen" class="hidden">
+    <header class="evn-header navbar">
+      <div class="nav-inner">
+        <div class="brand">
+          <div class="brand-icon">⚡</div>
+          <div>
+            <h1>HỆ THỐNG TỔNG HỢP VẬN HÀNH TBA - ĐIỆN LỰC PHƯỚC MỸ TRUNG</h1>
+            <p>Chuẩn mẫu NHAP_DU_LIEU • Nhấp trực tiếp vào trạm để xem chi tiết Dòng điện, Điện áp & Biểu đồ 24h</p>
+          </div>
+        </div>
+        <div class="btn-group">
+          <span style="background:rgba(0,0,0,0.3);padding:5px 10px;border-radius:6px;font-size:12px;">👤 <b id="user-lbl">ADMIN</b></span>
+          <button type="button" onclick="logoutApp()" class="btn btn-red">Đăng xuất</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Thanh công cụ -->
+      <div class="card toolbar">
+        <div class="btn-group">
+          <label class="btn btn-green" style="cursor:pointer;">
+            📂 Nạp file MDAS (.csv)
+            <input type="file" id="csv-file" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" />
+          </label>
+          <button type="button" onclick="openAddModal()" class="btn btn-blue">+ Nhập thêm dòng dữ liệu 24h</button>
+          <button type="button" onclick="exportCurrentCSV()" class="btn btn-dark">📥 Xuất Excel/CSV bảng đang xem</button>
+          <button type="button" onclick="loadDemoData()" class="btn btn-light">🔄 Nạp dữ liệu mẫu 30/12/2026</button>
+        </div>
+        <div class="btn-group">
+          <label style="font-weight:600;font-size:12px;">Ngày báo cáo:</label>
+          <input type="text" id="report-date" class="input-ctrl" style="width:110px;padding:6px 8px;" value="30/12/2026" onchange="recomputeAll()" />
+          <label style="font-weight:600;font-size:12px;">Ngưỡng lệch pha (%):</label>
+          <input type="number" id="unbalance-limit" class="input-ctrl" style="width:65px;padding:6px 8px;" value="15" onchange="recomputeAll()" />
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card red">
+          <div class="kpi-title">Trạm quá tải trạm (≥ 100%)</div>
+          <div class="kpi-val" id="kpi-ov">0 trạm</div>
+          <div class="kpi-sub" id="kpi-ov-2h">Cảnh báo liên tục ≥ 2h: 0 trạm</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-title">Trạm quá tải pha (≥ 100%)</div>
+          <div class="kpi-val" id="kpi-ov-phase">0 trạm</div>
+          <div class="kpi-sub">Theo dõi từng pha A / B / C</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-title">Trạm lệch pha trong ngày</div>
+          <div class="kpi-val" id="kpi-unbal">0 trạm</div>
+          <div class="kpi-sub" id="kpi-unbal-sub">Ngưỡng lệch pha ≥ 15%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">Trạm điện áp Cao / Thấp</div>
+          <div class="kpi-val" id="kpi-volt">0 trạm</div>
+          <div class="kpi-sub">Cao ≥ 240V • Thấp &lt; 198V</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button type="button" class="tab-btn active" onclick="switchTab('tab-ov', this)">DS trạm quá tải</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-ov-phase', this)">DS trạm quá tải pha</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-unbal', this)">Lệch pha trong ngày</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-volt', this)">ĐA Cao Thấp</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-max-load', this)">Tổng hợp % Tải max</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-max-unbal', this)">Tổng hợp % Lệch pha</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-raw', this)">Nhập (Dữ liệu 24h & Công thức)</button>
+      </div>
+
+      <!-- Tìm kiếm -->
+      <div class="card" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <input type="text" id="search-box" class="input-ctrl" style="max-width:420px;" oninput="renderActiveTab()" placeholder="🔍 Tìm theo Mã điểm đo hoặc Tên trạm..." />
+        <span style="font-size:12px;color:#0055a5;font-weight:600;">💡 Mẹo: Nhấp trực tiếp vào tên trạm bất kỳ bên dưới để xem chi tiết Dòng điện, Điện áp 24h</span>
+      </div>
+
+      <!-- Khu vực hiển thị bảng -->
+      <div class="table-wrap" id="table-container"></div>
+    </main>
+  </div>
+
+  <!-- MODAL CHI TIẾT TRẠM 24H -->
+  <div id="detail-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="dt-title" style="font-size:15px;font-weight:700;">CHI TIẾT VẬN HÀNH TRẠM BIẾN ÁP</h3>
+          <p id="dt-sub" style="font-size:11px;color:#bfdbfe;margin-top:2px;"></p>
+        </div>
+        <div class="btn-group">
+          <button type="button" onclick="exportStationDetailCSV()" class="btn btn-green" style="padding:5px 10px;font-size:12px;">📥 Xuất CSV trạm này</button>
+          <button type="button" onclick="closeDetailModal()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 6px;">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="detail-kpis" id="dt-kpis"></div>
+        <div class="chart-box">
+          <div class="chart-title">
+            <span>BIỂU ĐỒ DIỄN BIẾN % TẢI TRẠM THEO KHUNG GIỜ TRONG NGÀY</span>
+            <span style="color:#dc2626;">■ Cột đỏ: Quá tải (≥ 100%)</span>
+          </div>
+          <div class="bars-wrap" id="dt-chart"></div>
+        </div>
+        <h4 style="font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px;">BẢNG THÔNG SỐ ĐO LƯỜNG CHI TIẾT TỪNG MỐC GIỜ</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời gian</th>
+                <th>Ua (V)</th>
+                <th>Ub (V)</th>
+                <th>Uc (V)</th>
+                <th>Ia (A)</th>
+                <th>Ib (A)</th>
+                <th>Ic (A)</th>
+                <th>% Tải trạm</th>
+                <th>% Tải pha</th>
+                <th>% Lệch pha</th>
+                <th>ĐA TB (V)</th>
+                <th>Cảnh báo</th>
+              </tr>
+            </thead>
+            <tbody id="dt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NHẬP THÊM DÒNG DỮ LIỆU -->
+  <div id="add-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAddModal()">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 style="font-size:14px;">+ NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H</h3>
+        <button type="button" onclick="closeAddModal()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Mã điểm đo</label><input id="in-ma" class="input-ctrl" value="PB0909T000744001" /></div>
+        <div class="form-group"><label>Tên điểm đo</label><input id="in-ten" class="input-ctrl" value="Trạm trụ 10 NR Phước Lý 1" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="form-group"><label>Công suất (kVA)</label><input id="in-cs" class="input-ctrl" value="50" /></div>
+          <div class="form-group"><label>Định mức Iđm (A)</label><input type="number" id="in-idm" class="input-ctrl" value="72" /></div>
+          <div class="form-group"><label>Số pha (G)</label><input type="number" id="in-pha" class="input-ctrl" value="3" /></div>
+        </div>
+        <div class="form-group"><label>Thời gian (dd/mm/yyyy HH:MM)</label><input id="in-time" class="input-ctrl" value="30/12/2026 20:00" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="form-group"><label>Ua (V)</label><input type="number" id="in-ua" class="input-ctrl" value="225" /></div>
+          <div class="form-group"><label>Ub (V)</label><input type="number" id="in-ub" class="input-ctrl" value="223" /></div>
+          <div class="form-group"><label>Uc (V)</label><input type="number" id="in-uc" class="input-ctrl" value="224" /></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="form-group"><label>Ia (A)</label><input type="number" id="in-ia" class="input-ctrl" value="85" /></div>
+          <div class="form-group"><label>Ib (A)</label><input type="number" id="in-ib" class="input-ctrl" value="78" /></div>
+          <div class="form-group"><label>Ic (A)</label><input type="number" id="in-ic" class="input-ctrl" value="62" /></div>
+        </div>
+        <button type="button" onclick="submitNewRow()" class="btn btn-primary">Lưu & Tính toán tự động</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawRows = [];
+    let currentTab = 'tab-ov';
+    let currentDetailMa = '';
+
+    function enterApp(role) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('user-lbl').textContent = role;
+      if (rawRows.length === 0) loadDemoData();
+    }
+
+    function logoutApp() {
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function calcMetrics(r) {
+      const idm = Number(r.idm) || 72;
+      const g = Number(r.so_pha) || 3;
+      const ia = Number(r.ia) || 0, ib = Number(r.ib) || 0, ic = Number(r.ic) || 0;
+      const ua = Number(r.ua) || 0, ub = Number(r.ub) || 0, uc = Number(r.uc) || 0;
+
+      const pctTaiTram = Math.round(((ia + ib + ic) / (idm * g)) * 100);
+      const maxI = Math.max(ia, ib, ic);
+      const pctTaiPha = Math.round((maxI / idm) * 100);
+      let maxPhaName = 'Pha A';
+      if (ib === maxI && ib > ia) maxPhaName = 'Pha B';
+      if (ic === maxI && ic > ia && ic > ib) maxPhaName = 'Pha C';
+
+      const posI = [ia, ib, ic].filter(v => v > 0);
+      let pctLechPha = 0;
+      if (posI.length >= 2) {
+        const mx = Math.max(...posI), mn = Math.min(...posI);
+        pctLechPha = Math.round(((mx - mn) / mx) * 100);
+      }
+
+      const posU = [ua, ub, uc].filter(v => v > 0);
+      const uTB = posU.length ? +(posU.reduce((a,b)=>a+b,0) / posU.length).toFixed(1) : 0;
+      const maxU = posU.length ? Math.max(...posU) : 0;
+      const minU = posU.length ? Math.min(...posU) : 0;
+
+      let uStatus = 'BT';
+      if (maxU >= 240) uStatus = 'Cao';
+      else if (minU > 0 && minU < 198) uStatus = 'Thấp';
+
+      const timePart = (r.time || '').split(' ')[1] || r.time || '';
+      const datePart = (r.time || '').split(' ')[0] || '30/12/2026';
+
+      return { ...r, pctTaiTram, pctTaiPha, maxPhaName, pctLechPha, uTB, maxU, minU, uStatus, timePart, datePart };
+    }
+
+    function loadDemoData() {
+      const sample = [
+        { ma: 'PB0909T00079535001', ten: 'Trạm trụ 5B NR Đi ấp Vĩnh Hoà', cs: '400', idm: 577, so_pha: 3, time: '30/12/2026 00:00', ua: 226, ub: 225, uc: 227, ia: 310, ib: 325, ic: 340 },
+        { ma: 'PB0909T00079535001', ten: 'Trạm trụ 5B NR Đi ấp Vĩnh Hoà', cs: '400', idm: 577, so_pha: 3, time: '30/12/2026 05:30', ua: 222, ub: 220, uc: 219, ia: 590, ib: 605, ic: 610 },
+        { ma: 'PB0909T00079535001', ten: 'Trạm trụ 5B NR Đi ấp Vĩnh Hoà', cs: '400', idm: 577, so_pha: 3, time: '30/12/2026 08:30', ua: 218, ub: 217, uc: 215, ia: 685, ib: 695, ic: 700 },
+        { ma: 'PB0909T00079535001', ten: 'Trạm trụ 5B NR Đi ấp Vĩnh Hoà', cs: '400', idm: 577, so_pha: 3, time: '30/12/2026 12:00', ua: 224, ub: 223, uc: 225, ia: 450, ib: 460, ic: 470 },
+        { ma: 'PB0909T00079535001', ten: 'Trạm trụ 5B NR Đi ấp Vĩnh Hoà', cs: '400', idm: 577, so_pha: 3, time: '30/12/2026 18:30', ua: 220, ub: 219, uc: 221, ia: 520, ib: 540, ic: 550 },
+
+        { ma: 'PB0909T0000071001', ten: 'Trạm trụ 51 tuyến Tân Thành Bình - Mỏ Cày', cs: '50', idm: 72, so_pha: 3, time: '30/12/2026 08:00', ua: 228, ub: 227, uc: 229, ia: 45, ib: 42, ic: 40 },
+        { ma: 'PB0909T0000071001', ten: 'Trạm trụ 51 tuyến Tân Thành Bình - Mỏ Cày', cs: '50', idm: 72, so_pha: 3, time: '30/12/2026 18:00', ua: 218, ub: 220, uc: 221, ia: 82, ib: 77, ic: 73 },
+        { ma: 'PB0909T0000071001', ten: 'Trạm trụ 51 tuyến Tân Thành Bình - Mỏ Cày', cs: '50', idm: 72, so_pha: 3, time: '30/12/2026 18:30', ua: 219, ub: 221, uc: 222, ia: 79, ib: 73, ic: 69 },
+
+        { ma: 'PB0909T0000541001', ten: 'Trạm trụ 04 NR 1 pha Bảy Ngàn', cs: '2x25', idm: 109, so_pha: 2, time: '30/12/2026 18:30', ua: 216, ub: 218, uc: 0, ia: 112, ib: 108, ic: 0 },
+        { ma: 'PB0909T0000541001', ten: 'Trạm trụ 04 NR 1 pha Bảy Ngàn', cs: '2x25', idm: 109, so_pha: 2, time: '30/12/2026 19:00', ua: 215, ub: 217, uc: 0, ia: 115, ib: 110, ic: 0 },
+
+        { ma: 'PB0909T000559001', ten: 'Trạm trụ 246/1 Tuyến Ba Vát-Chợ Lách', cs: '3x37,5', idm: 162, so_pha: 3, time: '30/12/2026 10:30', ua: 214, ub: 216, uc: 219, ia: 228, ib: 202, ic: 182 },
+
+        { ma: 'PB0909T000744001', ten: 'Trạm trụ 10 NR Phước Lý 1', cs: '50', idm: 72, so_pha: 3, time: '30/12/2026 07:00', ua: 230, ub: 228, uc: 229, ia: 40, ib: 35, ic: 28 },
+        { ma: 'PB0909T000744001', ten: 'Trạm trụ 10 NR Phước Lý 1', cs: '50', idm: 72, so_pha: 3, time: '30/12/2026 19:30', ua: 195, ub: 202, uc: 208, ia: 86, ib: 79, ic: 73 },
+
+        { ma: 'PB0909T000886001', ten: 'Trạm trụ 03 NR 1 pha Phú Thạnh', cs: '25', idm: 109, so_pha: 1, time: '30/12/2026 06:00', ua: 196, ub: 0, uc: 0, ia: 130, ib: 0, ic: 0 },
+        { ma: 'PB0909T000886001', ten: 'Trạm trụ 03 NR 1 pha Phú Thạnh', cs: '25', idm: 109, so_pha: 1, time: '30/12/2026 17:30', ua: 194, ub: 0, uc: 0, ia: 132, ib: 0, ic: 0 },
+        { ma: 'PB0909T000886001', ten: 'Trạm trụ 03 NR 1 pha Phú Thạnh', cs: '25', idm: 109, so_pha: 1, time: '30/12/2026 19:00', ua: 197, ub: 0, uc: 0, ia: 125, ib: 0, ic: 0 },
+
+        { ma: 'PB0909T000101001', ten: 'Trạm trụ 01 NR Bưng Cát', cs: '2x37,5', idm: 162, so_pha: 2, time: '30/12/2026 00:00', ua: 243, ub: 241, uc: 0, ia: 48, ib: 30, ic: 0 },
+        { ma: 'PB0909T000101001', ten: 'Trạm trụ 01 NR Bưng Cát', cs: '2x37,5', idm: 162, so_pha: 2, time: '30/12/2026 02:30', ua: 245, ub: 242, uc: 0, ia: 42, ib: 25, ic: 0 }
+      ];
+      rawRows = sample.map(calcMetrics);
+      recomputeAll();
+    }
+
+    function recomputeAll() {
+      const targetDate = document.getElementById('report-date').value.trim();
+      const unbalLim = Number(document.getElementById('unbalance-limit').value) || 15;
+      document.getElementById('kpi-unbal-sub').textContent = `Ngưỡng lệch pha ≥ ${unbalLim}%`;
+
+      const dayRows = rawRows.filter(r => !targetDate || r.datePart === targetDate);
+      const byStation = {};
+      dayRows.forEach(r => {
+        if (!byStation[r.ma]) byStation[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, rows: [] };
+        byStation[r.ma].rows.push(r);
+      });
+
+      const stations = Object.values(byStation);
+      const ovList = stations.filter(s => s.rows.some(r => r.pctTaiTram >= 100));
+      const ov2h = ovList.filter(s => s.rows.filter(r => r.pctTaiTram >= 100).length >= 4);
+      const ovPhaseList = stations.filter(s => s.rows.some(r => r.pctTaiPha >= 100));
+      const unbalList = stations.filter(s => s.rows.some(r => r.pctLechPha >= unbalLim));
+      const voltList = stations.filter(s => s.rows.some(r => r.uStatus !== 'BT'));
+
+      document.getElementById('kpi-ov').textContent = `${ovList.length} trạm`;
+      document.getElementById('kpi-ov-2h').textContent = `Cảnh báo liên tục ≥ 2h: ${ov2h.length} trạm`;
+      document.getElementById('kpi-ov-phase').textContent = `${ovPhaseList.length} trạm`;
+      document.getElementById('kpi-unbal').textContent = `${unbalList.length} trạm`;
+      document.getElementById('kpi-volt').textContent = `${voltList.length} trạm`;
+
+      renderActiveTab();
+    }
+
+    function switchTab(tabId, btn) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderActiveTab();
+    }
+
+    function renderActiveTab() {
+      const q = document.getElementById('search-box').value.toLowerCase();
+      const targetDate = document.getElementById('report-date').value.trim();
+      const unbalLim = Number(document.getElementById('unbalance-limit').value) || 15;
+      const dayRows = rawRows.filter(r => (!targetDate || r.datePart === targetDate) && ((r.ma||'').toLowerCase().includes(q) || (r.ten||'').toLowerCase().includes(q)));
+
+      const byStation = {};
+      dayRows.forEach(r => {
+        if (!byStation[r.ma]) byStation[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, rows: [] };
+        byStation[r.ma].rows.push(r);
+      });
+      const stations = Object.values(byStation);
+      const wrap = document.getElementById('table-container');
+
+      if (currentTab === 'tab-ov') {
+        const list = stations.filter(s => s.rows.some(r => r.pctTaiTram >= 100));
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Số lần<br>quá tải</th>
+          <th>% tải trong ngày >= 100<br>${targetDate}</th><th>Thời gian quá tải trong ngày<br>${targetDate}</th>
+          <th>% tải Max</th><th>Cảnh báo liên tục >= 2h<br>(${list.filter(s=>s.rows.filter(r=>r.pctTaiTram>=100).length>=4).length})</th>
+        </tr></thead><tbody>${list.map((s, i) => {
+          const hits = s.rows.filter(r => r.pctTaiTram >= 100);
+          const mx = hits.reduce((a,b) => b.pctTaiTram > a.pctTaiTram ? b : a, hits[0]);
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td class="val-red">${hits.length}</td>
+            <td>${hits.map(h=>h.pctTaiTram+'%').join('; ')}</td>
+            <td>${hits.map(h=>h.timePart).join('; ')}</td>
+            <td class="val-red">${mx.pctTaiTram}% (${mx.timePart})</td>
+            <td>${hits.length >= 4 ? `<span class="pill pill-red">Có (${hits.length} kỳ)</span>` : ''}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="9">Không có trạm quá tải trong ngày đã chọn</td></tr>'}</tbody></table>`;
+      }
+      else if (currentTab === 'tab-ov-phase') {
+        const list = stations.filter(s => s.rows.some(r => r.pctTaiPha >= 100));
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Số lần<br>quá tải pha</th>
+          <th>% tải pha trong ngày >= 100<br>${targetDate}</th><th>Thời gian quá tải pha<br>${targetDate}</th>
+          <th>% tải pha Max</th><th>Cảnh báo liên tục >= 2h</th>
+        </tr></thead><tbody>${list.map((s, i) => {
+          const hits = s.rows.filter(r => r.pctTaiPha >= 100);
+          const mx = hits.reduce((a,b) => b.pctTaiPha > a.pctTaiPha ? b : a, hits[0]);
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td class="val-amber">${hits.length}</td>
+            <td>${hits.map(h=>`${h.pctTaiPha}% (${h.maxPhaName})`).join('; ')}</td>
+            <td>${hits.map(h=>h.timePart).join('; ')}</td>
+            <td class="val-red">${mx.pctTaiPha}% (${mx.maxPhaName} - ${mx.timePart})</td>
+            <td>${hits.length >= 4 ? `<span class="pill pill-red">Có (${hits.length} kỳ)</span>` : ''}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="9">Không có trạm quá tải pha trong ngày đã chọn</td></tr>'}</tbody></table>`;
+      }
+      else if (currentTab === 'tab-unbal') {
+        const list = stations.filter(s => s.rows.some(r => r.pctLechPha >= unbalLim));
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Số lần<br>lệch pha</th>
+          <th>% lệch pha trong ngày >= ${unbalLim}%<br>${targetDate}</th><th>Thời gian lệch pha trong ngày<br>${targetDate}</th>
+          <th>% lệch pha Max</th><th>Cảnh báo liên tục >= 2h</th>
+        </tr></thead><tbody>${list.map((s, i) => {
+          const hits = s.rows.filter(r => r.pctLechPha >= unbalLim);
+          const mx = hits.reduce((a,b) => b.pctLechPha > a.pctLechPha ? b : a, hits[0]);
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td style="font-weight:700;color:#7c3aed;">${hits.length}</td>
+            <td>${hits.map(h=>h.pctLechPha+'%').join('; ')}</td>
+            <td>${hits.map(h=>h.timePart).join('; ')}</td>
+            <td class="val-red">${mx.pctLechPha}% (${mx.timePart})</td>
+            <td>${hits.length >= 4 ? `<span class="pill pill-amber">Có (${hits.length} kỳ)</span>` : ''}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="9">Không có trạm lệch pha vượt ngưỡng trong ngày</td></tr>'}</tbody></table>`;
+      }
+      else if (currentTab === 'tab-volt') {
+        const list = stations.filter(s => s.rows.some(r => r.uStatus !== 'BT'));
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Loại cảnh báo</th><th>Số lần<br>vi phạm</th>
+          <th>Điện áp vi phạm (V)<br>${targetDate}</th><th>Thời gian vi phạm<br>${targetDate}</th><th>Điện áp Max / Min (V)</th>
+        </tr></thead><tbody>${list.map((s, i) => {
+          const hits = s.rows.filter(r => r.uStatus !== 'BT');
+          const hasHigh = hits.some(h => h.uStatus === 'Cao');
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td>${hasHigh ? '<span class="pill pill-red">ĐA Cao (≥240V)</span>' : '<span class="pill pill-amber">ĐA Thấp (<198V)</span>'}</td>
+            <td class="val-red">${hits.length}</td>
+            <td>${hits.map(h=> (h.uStatus==='Cao' ? h.maxU : h.minU) + 'V').join('; ')}</td>
+            <td>${hits.map(h=>h.timePart).join('; ')}</td>
+            <td class="val-red">${hasHigh ? Math.max(...hits.map(h=>h.maxU))+'V' : Math.min(...hits.map(h=>h.minU))+'V'}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="9">Không có trạm điện áp cao/thấp trong ngày</td></tr>'}</tbody></table>`;
+      }
+      else if (currentTab === 'tab-max-load') {
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất kVA</th>
+          <th>% Tải trạm Max</th><th>Giờ đạt Tải trạm Max</th><th>% Tải pha Max</th><th>Giờ đạt Tải pha Max</th>
+        </tr></thead><tbody>${stations.map((s, i) => {
+          const mxT = s.rows.reduce((a,b) => b.pctTaiTram > a.pctTaiTram ? b : a, s.rows[0]);
+          const mxP = s.rows.reduce((a,b) => b.pctTaiPha > a.pctTaiPha ? b : a, s.rows[0]);
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td class="${mxT.pctTaiTram>=100?'val-red':'val-green'}">${mxT.pctTaiTram}%</td><td>${mxT.timePart}</td>
+            <td class="${mxP.pctTaiPha>=100?'val-red':''}">${mxP.pctTaiPha}% (${mxP.maxPhaName})</td><td>${mxP.timePart}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+      }
+      else if (currentTab === 'tab-max-unbal') {
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất kVA</th>
+          <th>% Lệch pha Max</th><th>Giờ đạt Lệch pha Max</th><th>Dòng Ia / Ib / Ic tại giờ Max (A)</th>
+        </tr></thead><tbody>${stations.map((s, i) => {
+          const mxU = s.rows.reduce((a,b) => b.pctLechPha > a.pctLechPha ? b : a, s.rows[0]);
+          return `<tr onclick="openStationDetail('${s.ma}')">
+            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+            <td class="${mxU.pctLechPha>=unbalLim?'val-red':'val-green'}">${mxU.pctLechPha}%</td><td>${mxU.timePart}</td>
+            <td>${mxU.ia}A / ${mxU.ib}A / ${mxU.ic}A</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+      }
+      else {
+        wrap.innerHTML = `<table><thead><tr>
+          <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>CS (kVA)</th><th>Iđm (A)</th><th>Pha</th><th>Thời gian</th>
+          <th>Ua</th><th>Ub</th><th>Uc</th><th>Ia</th><th>Ib</th><th>Ic</th>
+          <th>% Tải trạm</th><th>% Tải pha</th><th>% Lệch pha</th><th>ĐA TB</th><th>KQ ĐA</th>
+        </tr></thead><tbody>${dayRows.map((r, i) => `
+          <tr onclick="openStationDetail('${r.ma}')">
+            <td>${i+1}</td><td class="mono">${r.ma}</td><td class="left"><span class="station-link">${r.ten}</span></td><td>${r.cs}</td>
+            <td>${r.idm}</td><td>${r.so_pha}</td><td>${r.time}</td>
+            <td>${r.ua}</td><td>${r.ub}</td><td>${r.uc}</td><td>${r.ia}</td><td>${r.ib}</td><td>${r.ic}</td>
+            <td class="${r.pctTaiTram>=100?'val-red':''}">${r.pctTaiTram}%</td>
+            <td class="${r.pctTaiPha>=100?'val-amber':''}">${r.pctTaiPha}%</td>
+            <td class="${r.pctLechPha>=unbalLim?'val-red':''}">${r.pctLechPha}%</td>
+            <td>${r.uTB}</td><td>${r.uStatus}</td>
+          </tr>
+        `).join('')}</tbody></table>`;
+      }
+    }
+
+    function openStationDetail(ma) {
+      currentDetailMa = ma;
+      const targetDate = document.getElementById('report-date').value.trim();
+      const list = rawRows.filter(r => r.ma === ma && (!targetDate || r.datePart === targetDate))
+                          .sort((a,b) => (a.timePart||'').localeCompare(b.timePart||''));
+      if (!list.length) return;
+
+      const info = list[0];
+      document.getElementById('dt-title').textContent = `${info.ma} — ${info.ten}`;
+      document.getElementById('dt-sub').textContent = `Công suất: ${info.cs} kVA • Dòng định mức: ${info.idm} A • Số pha: ${info.so_pha} pha • Ngày: ${targetDate}`;
+
+      const mxT = list.reduce((a,b) => b.pctTaiTram > a.pctTaiTram ? b : a, list[0]);
+      const mxP = list.reduce((a,b) => b.pctTaiPha > a.pctTaiPha ? b : a, list[0]);
+      const mxL = list.reduce((a,b) => b.pctLechPha > a.pctLechPha ? b : a, list[0]);
+      const allU = list.flatMap(r => [r.ua, r.ub, r.uc].filter(v => v > 0));
+      const uMin = allU.length ? Math.min(...allU) : 0;
+      const uMax = allU.length ? Math.max(...allU) : 0;
+
+      document.getElementById('dt-kpis').innerHTML = `
+        <div class="dkpi"><div class="dkpi-label">% TẢI TRẠM MAX</div><div class="dkpi-num ${mxT.pctTaiTram>=100?'val-red':'val-green'}">${mxT.pctTaiTram}% (${mxT.timePart})</div></div>
+        <div class="dkpi"><div class="dkpi-label">% TẢI PHA MAX</div><div class="dkpi-num ${mxP.pctTaiPha>=100?'val-red':''}">${mxP.pctTaiPha}% (${mxP.maxPhaName} - ${mxP.timePart})</div></div>
+        <div class="dkpi"><div class="dkpi-label">% LỆCH PHA MAX</div><div class="dkpi-num">${mxL.pctLechPha}% (${mxL.timePart})</div></div>
+        <div class="dkpi"><div class="dkpi-label">DẢI ĐIỆN ÁP (Umin - Umax)</div><div class="dkpi-num">${uMin}V — ${uMax}V</div></div>
+      `;
+
+      const maxScale = Math.max(120, ...list.map(r => r.pctTaiTram));
+      document.getElementById('dt-chart').innerHTML = list.map(r => {
+        const h = Math.min(100, Math.round((r.pctTaiTram / maxScale) * 100));
+        return `<div class="bar-col" title="${r.timePart}: ${r.pctTaiTram}% (Ia=${r.ia}A, Ib=${r.ib}A, Ic=${r.ic}A)">
+          <div class="bar-fill ${r.pctTaiTram>=100?'over':''}" style="height:${h}%">
+            <span class="bar-val">${r.pctTaiTram}%</span>
+          </div>
+          <span class="bar-lbl">${r.timePart}</span>
+        </div>`;
+      }).join('');
+
+      const unbalLim = Number(document.getElementById('unbalance-limit').value) || 15;
+      document.getElementById('dt-tbody').innerHTML = list.map(r => {
+        const warns = [];
+        if (r.pctTaiTram >= 100) warns.push('<span class="pill pill-red">Quá tải trạm</span>');
+        if (r.pctTaiPha >= 100) warns.push('<span class="pill pill-amber">Quá tải pha</span>');
+        if (r.pctLechPha >= unbalLim) warns.push('<span class="pill pill-amber">Lệch pha</span>');
+        if (r.uStatus !== 'BT') warns.push(`<span class="pill pill-red">ĐA ${r.uStatus}</span>`);
+        return `<tr style="cursor:default;">
+          <td><b>${r.timePart}</b></td>
+          <td>${r.ua}</td><td>${r.ub}</td><td>${r.uc}</td>
+          <td style="font-weight:600;">${r.ia}</td><td style="font-weight:600;">${r.ib}</td><td style="font-weight:600;">${r.ic}</td>
+          <td class="${r.pctTaiTram>=100?'val-red':''}">${r.pctTaiTram}%</td>
+          <td class="${r.pctTaiPha>=100?'val-amber':''}">${r.pctTaiPha}%</td>
+          <td class="${r.pctLechPha>=unbalLim?'val-red':''}">${r.pctLechPha}%</td>
+          <td>${r.uTB}V</td>
+          <td>${warns.join(' ') || '<span class="pill pill-green">Bình thường</span>'}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+    function exportStationDetailCSV() {
+      const list = rawRows.filter(r => r.ma === currentDetailMa);
+      if (!list.length) return;
+      const csv = 'Ma_Diem_Do,Ten_Diem_Do,Cong_Suat,Thoi_Gian,Ua,Ub,Uc,Ia,Ib,Ic,Pct_Tai_Tram,Pct_Tai_Pha,Pct_Lech_Pha,Dien_Ap_TB,Trang_Thai_DA\n' +
+        list.map(r => `"${r.ma}","${r.ten}","${r.cs}","${r.time}",${r.ua},${r.ub},${r.uc},${r.ia},${r.ib},${r.ic},${r.pctTaiTram},${r.pctTaiPha},${r.pctLechPha},${r.uTB},"${r.uStatus}"`).join('\n');
+      downloadCSV(csv, `Chi_Tiet_${currentDetailMa}.csv`);
+    }
+
+    function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+    function submitNewRow() {
+      const row = calcMetrics({
+        ma: document.getElementById('in-ma').value.trim(),
+        ten: document.getElementById('in-ten').value.trim(),
+        cs: document.getElementById('in-cs').value.trim(),
+        idm: Number(document.getElementById('in-idm').value) || 72,
+        so_pha: Number(document.getElementById('in-pha').value) || 3,
+        time: document.getElementById('in-time').value.trim(),
+        ua: Number(document.getElementById('in-ua').value) || 0,
+        ub: Number(document.getElementById('in-ub').value) || 0,
+        uc: Number(document.getElementById('in-uc').value) || 0,
+        ia: Number(document.getElementById('in-ia').value) || 0,
+        ib: Number(document.getElementById('in-ib').value) || 0,
+        ic: Number(document.getElementById('in-ic').value) || 0
+      });
+      rawRows.push(row);
+      closeAddModal();
+      recomputeAll();
+    }
+
+    function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        const lines = evt.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return;
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+          const maIdx = cols.findIndex(c => c.startsWith('PB09'));
+          if (maIdx === -1) continue;
+          parsed.push(calcMetrics({
+            ma: cols[maIdx],
+            ten: cols[maIdx + 1] || cols[maIdx],
+            cs: '50', idm: 72, so_pha: 3,
+            time: cols[maIdx + 2] || '30/12/2026 00:00',
+            ua: parseFloat(cols[maIdx + 3]) || 0,
+            ub: parseFloat(cols[maIdx + 4]) || 0,
+            uc: parseFloat(cols[maIdx + 5]) || 0,
+            ia: parseFloat(cols[maIdx + 6]) || 0,
+            ib: parseFloat(cols[maIdx + 7]) || 0,
+            ic: parseFloat(cols[maIdx + 8]) || 0
+          }));
+        }
+        if (parsed.length) {
+          rawRows = parsed;
+          recomputeAll();
+          alert(`Đã nạp thành công ${parsed.length} dòng dữ liệu đo 24h!`);
+        } else {
+          alert('Không tìm thấy cột Mã điểm đo (PB09...) trong file CSV.');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function exportCurrentCSV() {
+      const tbl = document.querySelector('#table-container table');
+      if (!tbl) return;
+      const rows = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+        Array.from(tr.querySelectorAll('th,td')).map(td => `"${td.innerText.replace(/\n/g,' ').trim()}"`).join(',')
+      ).join('\n');
+      downloadCSV(rows, `Bao_Cao_${currentTab}.csv`);
+    }
+
+    function downloadCSV(content, filename) {
+      const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+  </script>
+</body>
+</html>
