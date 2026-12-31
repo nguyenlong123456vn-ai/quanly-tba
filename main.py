@@ -1,4 +1,4 @@
-import os, io, hashlib, csv
+import os, io, hashlib, csv, zipfile
 from datetime import datetime, date, timedelta
 from functools import wraps
 from flask import Flask, request, redirect, url_for, session, flash, render_template_string, send_file
@@ -8,7 +8,10 @@ from openpyxl import load_workbook
 
 app=Flask(__name__)
 app.secret_key=os.environ.get('SECRET_KEY','change-this-secret-before-production')
-url=os.environ.get('DATABASE_URL','sqlite:///pmt_tba.db')
+url=os.environ.get('DATABASE_URL')
+if not url and (os.environ.get('RENDER') == 'true' or os.environ.get('RENDER_SERVICE_ID')):
+ raise RuntimeError('DATABASE_URL is required on Render. Configure an external PostgreSQL database; local SQLite is not persistent on Render Free.')
+if not url: url='sqlite:///pmt_tba_local.db'
 if url.startswith('postgres://'): url=url.replace('postgres://','postgresql://',1)
 app.config.update(SQLALCHEMY_DATABASE_URI=url,SQLALCHEMY_TRACK_MODIFICATIONS=False,SQLALCHEMY_ENGINE_OPTIONS={'pool_pre_ping':True})
 db=SQLAlchemy(app)
@@ -108,7 +111,7 @@ def continuous_top(key,limit=20):
   if best: out.append({'code':code,'name':name,'load':best})
  return sorted(out,key=lambda x:-x['load'])[:limit]
 
-BASE='''<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản lý TBA PMT</title><style>body{font:14px Arial;background:#f3f6fa;margin:0;color:#1e293b}header{background:#17466f;color:#fff;padding:18px 3%}main{max-width:1500px;margin:18px auto;padding:0 14px}.nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.nav a,.btn{background:white;border:1px solid #ccd7e3;border-radius:7px;padding:9px 12px;color:#17466f;text-decoration:none;display:inline-block}button{cursor:pointer}.primary{background:#17466f;color:white}.panel,.card{background:white;border:1px solid #e0e7ef;border-radius:9px;padding:14px;margin:12px 0;overflow:auto}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card b{font-size:25px;display:block;margin-top:8px}table{border-collapse:collapse;width:100%;min-width:720px}td,th{padding:9px;border-bottom:1px solid #e5eaf0;text-align:left}th{background:#f7f9fc}input,select,textarea{padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin:4px}textarea{min-width:300px;min-height:70px}.muted{color:#64748b;font-size:12px}@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}} </style><header><h2>QUẢN LÝ VẬN HÀNH TRẠM BIẾN ÁP</h2>ĐIỆN LỰC PHƯỚC MỸ TRUNG · V3 CLOUD</header><main>{% if user %}<nav class="nav"><a href="/">Tổng quan</a><a href="/daily">Tổng hợp ngày</a><a href="/monthly">Thống kê tháng</a><a href="/tasks">Theo dõi xử lý</a><a href="/imports">Nhập MDAS</a><a href="/capacity">Công suất MBA</a>{% if user.role=='admin' %}<a href="/users">Tài khoản</a><a href="/settings">Cấu hình</a>{% endif %}<a href="/logout">Đăng xuất ({{user.username}})</a></nav>{% endif %}{% for m in get_flashed_messages() %}<p>{{m}}</p>{% endfor %}{{body|safe}}</main></html>'''
+BASE='''<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản lý TBA PMT</title><style>body{font:14px Arial;background:#f3f6fa;margin:0;color:#1e293b}header{background:#17466f;color:#fff;padding:18px 3%}main{max-width:1500px;margin:18px auto;padding:0 14px}.nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.nav a,.btn{background:white;border:1px solid #ccd7e3;border-radius:7px;padding:9px 12px;color:#17466f;text-decoration:none;display:inline-block}button{cursor:pointer}.primary{background:#17466f;color:white}.panel,.card{background:white;border:1px solid #e0e7ef;border-radius:9px;padding:14px;margin:12px 0;overflow:auto}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.card b{font-size:25px;display:block;margin-top:8px}table{border-collapse:collapse;width:100%;min-width:720px}td,th{padding:9px;border-bottom:1px solid #e5eaf0;text-align:left}th{background:#f7f9fc}input,select,textarea{padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin:4px}textarea{min-width:300px;min-height:70px}.muted{color:#64748b;font-size:12px}@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}} </style><header><h2>QUẢN LÝ VẬN HÀNH TRẠM BIẾN ÁP</h2>ĐIỆN LỰC PHƯỚC MỸ TRUNG · V3 CLOUD</header><main>{% if user %}<nav class="nav"><a href="/">Tổng quan</a><a href="/daily">Tổng hợp ngày</a><a href="/monthly">Thống kê tháng</a><a href="/tasks">Theo dõi xử lý</a><a href="/imports">Nhập MDAS</a><a href="/capacity">Công suất MBA</a>{% if user.role=='admin' %}<a href="/users">Tài khoản</a><a href="/settings">Cấu hình</a><a href="/backup">Sao lưu dữ liệu</a>{% endif %}<a href="/logout">Đăng xuất ({{user.username}})</a></nav>{% endif %}{% for m in get_flashed_messages() %}<p>{{m}}</p>{% endfor %}{{body|safe}}</main></html>'''
 def page(body):return render_template_string(BASE,body=body,user=current_user())
 @app.route('/login',methods=['GET','POST'])
 def login():
@@ -247,8 +250,32 @@ def users():
  body='<div class="panel"><h3>Tạo tài khoản sử dụng</h3><form method="post">Tài khoản <input name="username" required>Mật khẩu <input name="password" type="password" required>Quyền <select name="role"><option value="viewer">Người dùng</option><option value="admin">Quản trị</option></select><button class="btn primary">Tạo</button></form><table><tr><th>Tài khoản</th><th>Quyền</th><th>Trạng thái</th></tr>'
  for u in User.query.all():body+=f'<tr><td>{u.username}</td><td>{u.role}</td><td>{"Hoạt động" if u.active else "Khóa"}</td></tr>'
  return page(body+'</table></div>')
+@app.get('/backup')
+@admin_required
+def backup():
+ mem=io.BytesIO()
+ with zipfile.ZipFile(mem,'w',compression=zipfile.ZIP_DEFLATED) as z:
+  for model in (User,Transformer,Reading,ImportLog,Incident,Setting):
+   out=io.StringIO(newline='')
+   writer=csv.writer(out)
+   cols=[c.name for c in model.__table__.columns]
+   writer.writerow(cols)
+   pk=list(model.__table__.primary_key.columns)
+   query=model.query.order_by(pk[0]) if pk else model.query
+   for obj in query.yield_per(1000): writer.writerow([getattr(obj,c) for c in cols])
+   z.writestr(model.__tablename__+'.csv',out.getvalue())
+ mem.seek(0)
+ filename='sao_luu_quan_ly_TBA_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'.zip'
+ return send_file(mem,mimetype='application/zip',as_attachment=True,download_name=filename)
+
 @app.get('/health')
-def health():return {'status':'ok','service':'pmt-tba-v3-cloud'}
+def health():
+ try:
+  db.session.execute(db.text('SELECT 1'))
+  return {'status':'ok','database':'connected','service':'pmt-tba-v3-cloud'}
+ except Exception:
+  db.session.rollback()
+  return {'status':'error','database':'unavailable','service':'pmt-tba-v3-cloud'},503
 
 with app.app_context():init_db()
 if __name__=='__main__':app.run(host='0.0.0.0',port=int(os.environ.get('PORT',8080)))
