@@ -639,11 +639,10 @@
   loadDemoData();
 </script>
 
-<script>
+
 <script>
 (function() {
   const CATALOG_KEY = 'tba_pmt_congsuat_dinhmuc_v1';
-
   const INITIAL_CATALOG = {
     "PB0909T001019001": { maTram: "090962341", maDiemDo: "PB0909T001019001", tenTram: "Trạm trụ 03 NR ấp Phú Quới", congSuat: "100", dm: 150, pha: 3 },
     "PB0909T001021001": { maTram: "090961372", maDiemDo: "PB0909T001021001", tenTram: "Trạm Trụ 10 NR Cầu Giồng Xã", congSuat: "160", dm: 240, pha: 3 },
@@ -658,8 +657,8 @@
 
   function loadCatalog() {
     try {
-      const saved = localStorage.getItem(CATALOG_KEY);
-      if (saved) return JSON.parse(saved);
+      const s = localStorage.getItem(CATALOG_KEY);
+      if (s) return JSON.parse(s);
     } catch (e) {}
     localStorage.setItem(CATALOG_KEY, JSON.stringify(INITIAL_CATALOG));
     return INITIAL_CATALOG;
@@ -667,58 +666,24 @@
 
   function saveCatalog(data) {
     localStorage.setItem(CATALOG_KEY, JSON.stringify(data));
-    const badge = document.getElementById('pmtCatalogCount');
-    if (badge) badge.textContent = Object.keys(data).filter(k => k.startsWith('PB')).length;
+    const b = document.getElementById('pmtCatalogCount');
+    if (b) b.textContent = Object.keys(data).filter(k => k.startsWith('PB')).length;
   }
 
   function parseCsvLine(line, sep) {
     const res = [];
-    let cur = '', inQuotes = false;
+    let cur = '', inQ = false;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-        else inQuotes = !inQuotes;
-      } else if (ch === sep && !inQuotes) {
-        res.push(cur.trim());
-        cur = '';
-      } else {
-        cur += ch;
-      }
+        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === sep && !inQ) {
+        res.push(cur.trim()); cur = '';
+      } else cur += ch;
     }
     res.push(cur.trim());
     return res;
-  }
-
-  function parseRowsToCatalog(rows) {
-    const current = loadCatalog();
-    let count = 0;
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i];
-      if (!r || r.length < 4) continue;
-      // Tự động tìm cột chứa Mã điểm đo bắt đầu bằng PB09
-      const pbIdx = r.findIndex(c => String(c || '').trim().toUpperCase().startsWith('PB09'));
-      if (pbIdx === -1) continue;
-
-      const maTram = pbIdx > 0 ? String(r[pbIdx - 1] || '').trim() : '';
-      const maDiemDo = String(r[pbIdx] || '').trim().toUpperCase();
-      const tenTram = String(r[pbIdx + 1] || '').trim();
-      const congSuat = String(r[pbIdx + 2] || '').trim();
-      const dm = parseFloat(String(r[pbIdx + 3] || '0').replace(',', '.')) || 0;
-      const pha = parseInt(r[pbIdx + 4], 10) || 3;
-
-      current[maDiemDo] = { maTram, maDiemDo, tenTram, congSuat, dm, pha };
-      if (maTram) current[maTram] = current[maDiemDo];
-      count++;
-    }
-    if (count > 0) {
-      saveCatalog(current);
-      alert('Đã cập nhật thành công ' + count + ' trạm từ file Công suất & Định mức!');
-      const f = getPopupFields();
-      if (f.ma && f.ma.value) autoFillFromCatalog(f.ma.value);
-    } else {
-      alert('Không tìm thấy mã điểm đo (PB09...) trong file. Vui lòng kiểm tra lại file CSV.');
-    }
   }
 
   function handleFileImport(file) {
@@ -727,94 +692,80 @@
     reader.onload = function(e) {
       const text = e.target.result.replace(/^\uFEFF/, '');
       const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-      // Tự động nhận diện dấu chấm phẩy (;) hoặc dấu phẩy (,)
       const sample = lines.slice(0, 5).join('\n');
       const sep = (sample.split(';').length > sample.split(',').length) ? ';' : ',';
       const rows = lines.map(l => parseCsvLine(l, sep));
-      parseRowsToCatalog(rows);
+      const current = loadCatalog();
+      let count = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const pbIdx = r.findIndex(c => String(c || '').trim().toUpperCase().startsWith('PB09'));
+        if (pbIdx === -1) continue;
+        const maTram = pbIdx > 0 ? String(r[pbIdx - 1] || '').trim() : '';
+        const maDiemDo = String(r[pbIdx] || '').trim().toUpperCase();
+        const tenTram = String(r[pbIdx + 1] || '').trim();
+        const congSuat = String(r[pbIdx + 2] || '').trim();
+        const dm = parseFloat(String(r[pbIdx + 3] || '0').replace(',', '.')) || 0;
+        const pha = parseInt(r[pbIdx + 4], 10) || 3;
+        current[maDiemDo] = { maTram, maDiemDo, tenTram, congSuat, dm, pha };
+        if (maTram) current[maTram] = current[maDiemDo];
+        count++;
+      }
+      if (count > 0) {
+        saveCatalog(current);
+        alert('Đã cập nhật thành công ' + count + ' trạm!');
+        const inputs = getPopupInputs();
+        if (inputs[0] && inputs[0].value) autoFillFromCatalog(inputs[0].value);
+      } else {
+        alert('Không tìm thấy mã điểm đo (PB09...) trong file CSV.');
+      }
     };
     reader.readAsText(file, 'UTF-8');
   }
 
-  function getPopupFields() {
-    const labels = Array.from(document.querySelectorAll('label, div, span'));
-    const maLabel = labels.find(el => el.children.length === 0 && el.textContent.trim() === 'Mã điểm đo');
-    if (!maLabel) return {};
-
-    let modal = maLabel.parentElement;
+  // Bám trực tiếp vào hộp thoại chứa tiêu đề "NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H"
+  function getPopupInputs() {
+    const allEls = Array.from(document.querySelectorAll('*'));
+    const header = allEls.find(el => el.children.length === 0 && el.textContent.trim().includes('NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H'));
+    if (!header) return [];
+    let modal = header.parentElement;
     while (modal && modal !== document.body) {
-      if (modal.textContent.includes('NHẬP THÊM DÒNG DỮ LIỆU ĐO 24H')) break;
+      const inputs = Array.from(modal.querySelectorAll('input:not([type="file"])'));
+      if (inputs.length >= 10) return inputs;
       modal = modal.parentElement;
     }
-    if (!modal || modal === document.body) return {};
-
-    const findInputNear = (text) => {
-      const lb = Array.from(modal.querySelectorAll('label, div, span')).find(
-        el => el.children.length === 0 && el.textContent.trim().includes(text)
-      );
-      if (!lb) return null;
-      return lb.parentElement.querySelector('input:not([type="file"])');
-    };
-
-    return {
-      modal,
-      ma: findInputNear('Mã điểm đo'),
-      ten: findInputNear('Tên điểm đo'),
-      cs: findInputNear('Công suất'),
-      dm: findInputNear('Định mức'),
-      pha: findInputNear('Số pha')
-    };
+    return [];
   }
 
   function autoFillFromCatalog(rawCode) {
-    const code = String(rawCode || '').trim().toUpperCase();
-    const spec = loadCatalog()[code];
-    const f = getPopupFields();
-    if (spec && f.ma) {
-      if (f.ten) f.ten.value = spec.tenTram;
-      if (f.cs)  f.cs.value = spec.congSuat;
-      if (f.dm)  f.dm.value = spec.dm;
-      if (f.pha) f.pha.value = spec.pha;
+    const spec = loadCatalog()[String(rawCode || '').trim().toUpperCase()];
+    const inputs = getPopupInputs();
+    // Thứ tự 5 ô đầu trong popup: [0] Mã điểm đo, [1] Tên điểm đo, [2] Công suất, [3] Định mức Iđm, [4] Số pha
+    if (spec && inputs.length >= 5) {
+      inputs[1].value = spec.tenTram;
+      inputs[2].value = spec.congSuat;
+      inputs[3].value = spec.dm;
+      inputs[4].value = spec.pha;
     }
   }
 
-  function injectCatalogBar() {
-    const f = getPopupFields();
-    if (!f.ma || document.getElementById('pmtCatalogBar')) return;
-
-    const codeWrapper = f.ma.parentElement;
+  setInterval(function() {
+    const inputs = getPopupInputs();
+    if (inputs.length < 5 || document.getElementById('pmtCatalogBar')) return;
+    const total = Object.keys(loadCatalog()).filter(k => k.startsWith('PB')).length;
     const bar = document.createElement('div');
     bar.id = 'pmtCatalogBar';
-    bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
-    const total = Object.keys(loadCatalog()).filter(k => k.startsWith('PB')).length;
-    bar.innerHTML = `
-      <div>
-        <strong>Danh mục Công suất & ĐM:</strong>
-        <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">${total}</span> trạm
-        <div style="font-size:11.5px;color:#2563eb;margin-top:2px;">Tự điền Tên, CS, Iđm, Số pha chính xác theo Mã điểm đo.</div>
-      </div>
-      <label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">
-        📂 Cập nhật file Công suất/ĐM (.csv)
-        <input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput">
-      </label>
-    `;
-
-    codeWrapper.parentElement.insertBefore(bar, codeWrapper);
-
+    bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
+    bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>' +
+      '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📂 Cập nhật file CSV<input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput"></label>';
+    inputs[0].parentElement.parentElement.insertBefore(bar, inputs[0].parentElement);
     document.getElementById('pmtCatalogFileInput').addEventListener('change', function(e) {
       handleFileImport(e.target.files[0]);
       e.target.value = '';
     });
-
-    f.ma.addEventListener('input', function() { autoFillFromCatalog(this.value); });
-    f.ma.addEventListener('change', function() { autoFillFromCatalog(this.value); });
-
-    if (f.ma.value && f.ma.value.trim().startsWith('PB')) {
-      autoFillFromCatalog(f.ma.value);
-    }
-  }
-
-  setInterval(injectCatalogBar, 400);
+    inputs[0].addEventListener('input', function() { autoFillFromCatalog(this.value); });
+    if (inputs[0].value && inputs[0].value.trim().startsWith('PB')) autoFillFromCatalog(inputs[0].value);
+  }, 400);
 })();
 </script>
 
