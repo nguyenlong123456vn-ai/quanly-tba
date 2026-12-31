@@ -581,7 +581,7 @@
       recomputeAll();
     }
 
-        function handleCSVUpload(e) {
+     function handleCSVUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -591,49 +591,69 @@
         if (lines.length < 2) return;
         const sample = lines.slice(0, 5).join('\n');
         const sep = (sample.split(';').length > sample.split(',').length) ? ';' : ',';
+
+        const splitRow = (line) => {
+          const res = [];
+          let cur = '', inQ = false;
+          for (let j = 0; j < line.length; j++) {
+            const ch = line[j];
+            if (ch === '"') {
+              if (inQ && line[j + 1] === '"') { cur += '"'; j++; }
+              else inQ = !inQ;
+            } else if (ch === sep && !inQ) {
+              res.push(cur.trim()); cur = '';
+            } else cur += ch;
+          }
+          res.push(cur.trim());
+          return res;
+        };
+
+        const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+        const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h === p || h.includes(p)));
+
+        // Tự động nhận diện cột Điện áp & Dòng điện theo tiêu đề file MDAS
+        const idxUa = findCol(['ua', 'u_a', 'điện áp pha a', 'điện áp a', 'dien ap a', 'pha a (v)']);
+        const idxUb = findCol(['ub', 'u_b', 'điện áp pha b', 'điện áp b', 'dien ap b', 'pha b (v)']);
+        const idxUc = findCol(['uc', 'u_c', 'điện áp pha c', 'điện áp c', 'dien ap c', 'pha c (v)']);
+        const idxIa = findCol(['ia', 'i_a', 'dòng điện pha a', 'dòng điện a', 'dong dien a', 'pha a (a)']);
+        const idxIb = findCol(['ib', 'i_b', 'dòng điện pha b', 'dòng điện b', 'dong dien b', 'pha b (a)']);
+        const idxIc = findCol(['ic', 'i_c', 'dòng điện pha c', 'dòng điện c', 'dong dien c', 'pha c (a)']);
+
         const catalog = JSON.parse(localStorage.getItem('tba_pmt_congsuat_dinhmuc_v1') || '{}');
         const parsed = [];
         let firstDate = '';
 
         for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+          const cols = splitRow(lines[i]);
           const maIdx = cols.findIndex(c => c.toUpperCase().startsWith('PB09'));
           if (maIdx === -1) continue;
 
           const ma = cols[maIdx].toUpperCase();
           const spec = catalog[ma];
-
-          // Nhận diện cấu trúc file MDAS chuẩn (có cột Thời gian chứa dấu / và :)
           const timeIdx = cols.findIndex((c, idx) => idx > maIdx && c.includes('/') && c.includes(':'));
-          let ten, timeStr, ua, ub, uc, ia, ib, ic;
+          const ten = (spec && spec.tenTram) ? spec.tenTram : (timeIdx > 0 ? cols[timeIdx - 1] : (cols[maIdx + 1] || ma));
+          const timeStr = timeIdx !== -1 ? cols[timeIdx] : (cols[maIdx + 2] || '29/12/2026 00:00');
 
-          if (timeIdx !== -1 && timeIdx >= maIdx + 3) {
-            // File MDAS chuẩn: maIdx=Mã ĐĐ, +1=Công tơ, +2=Tên, +3=Thời gian, +4=TU, +5=TI, +6..8=Uabc, +9..11=Iabc
-            ten = (spec && spec.tenTram) ? spec.tenTram : (cols[timeIdx - 1] || ma);
-            timeStr = cols[timeIdx];
-            ua = parseFloat(String(cols[timeIdx + 3] || '0').replace(',', '.')) || 0;
-            ub = parseFloat(String(cols[timeIdx + 4] || '0').replace(',', '.')) || 0;
-            uc = parseFloat(String(cols[timeIdx + 5] || '0').replace(',', '.')) || 0;
-            ia = parseFloat(String(cols[timeIdx + 6] || '0').replace(',', '.')) || 0;
-            ib = parseFloat(String(cols[timeIdx + 7] || '0').replace(',', '.')) || 0;
-            ic = parseFloat(String(cols[timeIdx + 8] || '0').replace(',', '.')) || 0;
+          const numAt = (idx) => (idx >= 0 && cols[idx] !== undefined) ? (parseFloat(String(cols[idx]).replace(',', '.')) || 0) : 0;
+          let ua, ub, uc, ia, ib, ic;
+
+          if (idxIa !== -1 && idxUa !== -1) {
+            ua = numAt(idxUa); ub = numAt(idxUb); uc = numAt(idxUc);
+            ia = numAt(idxIa); ib = numAt(idxIb); ic = numAt(idxIc);
+          } else if (timeIdx !== -1 && cols.length >= timeIdx + 12) {
+            // File MDAS đầy đủ (sau Thời gian có TU, TI, HSN -> Uabc ở +6..+8, Iabc ở +9..+11)
+            ua = numAt(timeIdx + 6); ub = numAt(timeIdx + 7); uc = numAt(timeIdx + 8);
+            ia = numAt(timeIdx + 9); ib = numAt(timeIdx + 10); ic = numAt(timeIdx + 11);
           } else {
-            // Mẫu CSV rút gọn: maIdx=Mã ĐĐ, +1=Tên, +2=Thời gian, +3..5=Uabc, +6..8=Iabc
-            ten = (spec && spec.tenTram) ? spec.tenTram : (cols[maIdx + 1] || ma);
-            timeStr = cols[maIdx + 2] || '30/12/2026 00:00';
-            ua = parseFloat(String(cols[maIdx + 3] || '0').replace(',', '.')) || 0;
-            ub = parseFloat(String(cols[maIdx + 4] || '0').replace(',', '.')) || 0;
-            uc = parseFloat(String(cols[maIdx + 5] || '0').replace(',', '.')) || 0;
-            ia = parseFloat(String(cols[maIdx + 6] || '0').replace(',', '.')) || 0;
-            ib = parseFloat(String(cols[maIdx + 7] || '0').replace(',', '.')) || 0;
-            ic = parseFloat(String(cols[maIdx + 8] || '0').replace(',', '.')) || 0;
+            ua = numAt(maIdx + 3); ub = numAt(maIdx + 4); uc = numAt(maIdx + 5);
+            ia = numAt(maIdx + 6); ib = numAt(maIdx + 7); ic = numAt(maIdx + 8);
           }
 
           if (!firstDate && timeStr.includes('/')) {
             firstDate = timeStr.split(' ')[0].trim();
           }
 
-          parsed.push(calcMetrics({
+          parsed.push(window.calcMetrics({
             ma: ma,
             ten: ten,
             cs: spec ? spec.congSuat : '50',
