@@ -1779,33 +1779,56 @@ document.addEventListener('click', function(e) {
     dropdown.style.display = 'none';
   }
 });
-function shiftReportDate(deltaDays) {
-  const el = document.getElementById('report-date');
-  if (!el) return;
+function findVisibleDateInput() {
+  return Array.from(document.querySelectorAll('input[type="date"]'))
+    .find(el => el.offsetParent !== null) || document.getElementById('report-date');
+}
 
-  // Trường hợp ô ngày là lịch <input type="date"> (định dạng YYYY-MM-DD)
-  if (el.tagName === 'INPUT' && el.type === 'date') {
-    const base = el.value ? new Date(el.value + 'T00:00:00') : new Date();
+function shiftReportDate(deltaDays) {
+  const dateEl = findVisibleDateInput();
+  if (!dateEl) return;
+
+  if (dateEl.tagName === 'INPUT' && dateEl.type === 'date') {
+    const base = dateEl.value ? new Date(dateEl.value + 'T00:00:00') : new Date();
     base.setDate(base.getDate() + deltaDays);
     const yyyy = base.getFullYear();
     const mm = String(base.getMonth() + 1).padStart(2, '0');
     const dd = String(base.getDate()).padStart(2, '0');
-    el.value = `${yyyy}-${mm}-${dd}`;
-    el.dispatchEvent(new Event('change'));
+    dateEl.value = `${yyyy}-${mm}-${dd}`;
+    dateEl.dispatchEvent(new Event('input', { bubbles: true }));
+    dateEl.dispatchEvent(new Event('change', { bubbles: true }));
     return;
   }
 
-  // Trường hợp ô ngày là danh sách <select>
-  if (el.tagName === 'SELECT' && el.options.length > 0) {
-    const newIdx = el.selectedIndex - deltaDays; // Danh sách thường xếp ngày mới nhất lên đầu
-    if (newIdx >= 0 && newIdx < el.options.length) {
-      el.selectedIndex = newIdx;
-      el.dispatchEvent(new Event('change'));
+  if (dateEl.tagName === 'SELECT' && dateEl.options.length > 0) {
+    const newIdx = dateEl.selectedIndex - deltaDays;
+    if (newIdx >= 0 && newIdx < dateEl.options.length) {
+      dateEl.selectedIndex = newIdx;
+      dateEl.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
 }
 
-// Tự động chuyển ngày báo cáo về ngày mới nhất có trong dữ liệu vừa nạp (tránh bị kẹt ở ngày hiện tại khi xem dữ liệu cũ)
+document.addEventListener('change', function(e) {
+  const target = e.target;
+  if (target && target.tagName === 'INPUT' && target.type === 'date' && target.value) {
+    const [yyyy, mm, dd] = target.value.split('-');
+    if (yyyy && mm && dd) {
+      const ddmmyyyy = `${dd}/${mm}/${yyyy}`;
+      const sel = document.getElementById('report-date');
+      if (sel && sel.tagName === 'SELECT') {
+        let opt = Array.from(sel.options).find(o => o.value === ddmmyyyy);
+        if (!opt) {
+          opt = new Option(ddmmyyyy, ddmmyyyy);
+          sel.add(opt);
+        }
+        sel.value = ddmmyyyy;
+      }
+      if (typeof recomputeAll === 'function') recomputeAll();
+    }
+  }
+}, true);
+
 (function autoSyncLatestDataDate() {
   let lastCount = 0;
   setInterval(() => {
@@ -1819,19 +1842,17 @@ function shiftReportDate(deltaDays) {
           const [db, mb, yb] = b.split('/').map(Number);
           return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
         });
-        const latest = dates[0]; // VD: "30/12/2026"
-        const el = document.getElementById('report-date');
-        if (el && el.tagName === 'INPUT' && el.type === 'date') {
-          const parts = latest.split('/');
-          if (parts.length === 3) {
-            el.value = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-            el.dispatchEvent(new Event('change'));
-          }
+        const [dd, mm, yyyy] = dates[0].split('/');
+        const dateEl = findVisibleDateInput();
+        if (dateEl && dateEl.tagName === 'INPUT' && dateEl.type === 'date' && dd && mm && yyyy) {
+          dateEl.value = `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+          dateEl.dispatchEvent(new Event('change', { bubbles: true }));
         }
       }
     }
   }, 600);
 })();
+
 </script>
 
 </body>
