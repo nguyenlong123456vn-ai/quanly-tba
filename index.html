@@ -688,7 +688,7 @@ function handleCSVUpload(e) {
 
     }
 
-  function exportCurrentCSV() {
+ function exportCurrentCSV() {
   const tbl = document.querySelector('#table-container table');
   if (!tbl) return;
 
@@ -741,6 +741,15 @@ function handleCSVUpload(e) {
     return [parts[0] || '', parts[1] || '', parts[2] || ''];
   };
 
+  const formatTimeTwoLines = (rawTime) => {
+    const t = String(rawTime || '').trim();
+    const match = t.match(/^(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/);
+    if (match) {
+      return `${esc(match[1])}<br style="mso-data-placement:same-cell;">(${esc(match[2])})`;
+    }
+    return esc(t);
+  };
+
   let tableRowsHtml = '';
   bodyRows.forEach((tr, index) => {
     const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.replace(/\n+/g, ' ').trim());
@@ -750,7 +759,7 @@ function handleCSVUpload(e) {
     const ma = getVal(idxMa, cells[1] || '');
     const ten = getVal(idxTen, cells[2] || '');
     const cs = getVal(idxCs, cells[3] || '');
-    const time = getVal(idxTime, cells[4] || '');
+    const time = formatTimeTwoLines(getVal(idxTime, cells[4] || ''));
 
     let ua = getVal(idxUa, ''), ub = getVal(idxUb, ''), uc = getVal(idxUc, '');
     if (!ua && !ub && !uc) {
@@ -780,10 +789,10 @@ function handleCSVUpload(e) {
     tableRowsHtml += `
       <tr>
         <td style="text-align:center;">${index + 1}</td>
-        <td style="mso-number-format:'\\@';text-align:center;">${esc(ma)}</td>
-        <td>${esc(ten)}</td>
+        <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(ma)}</td>
+        <td style="text-align:left;white-space:nowrap;">${esc(ten)}</td>
         <td style="text-align:right;">${esc(cs)}</td>
-        <td style="text-align:center;">${esc(time)}</td>
+        <td style="text-align:center;">${time}</td>
         <td style="text-align:center;">${esc(ua)}</td>
         <td style="text-align:center;">${esc(ub)}</td>
         <td style="text-align:center;">${esc(uc)}</td>
@@ -800,7 +809,7 @@ function handleCSVUpload(e) {
     <style>
       body { font-family: 'Times New Roman', Arial, sans-serif; }
       table { border-collapse: collapse; width: 100%; }
-      th, td { border: 1px solid #000000; padding: 5px 6px; font-size: 11pt; vertical-align: middle; }
+      th, td { border: 1px solid #000000; padding: 5px 8px; font-size: 11pt; vertical-align: middle; }
       th { background-color: #FFFFFF; font-weight: bold; text-align: center; }
       .title { font-size: 14pt; font-weight: bold; text-align: center; border: none; padding: 6px; }
       .sub { font-size: 11pt; font-style: italic; text-align: center; border: none; padding-bottom: 8px; }
@@ -811,11 +820,11 @@ function handleCSVUpload(e) {
         <tr><td colspan="12" class="title">${esc(title)}</td></tr>
         ${reportDate ? `<tr><td colspan="12" class="sub">Ngày báo cáo: ${esc(reportDate)}</td></tr>` : ''}
         <tr>
-          <th rowspan="2" style="width:40px;">STT</th>
-          <th rowspan="2" style="width:135px;">Mã điểm đo</th>
-          <th rowspan="2" style="width:210px;">Tên trạm</th>
+          <th rowspan="2" style="width:42px;">STT</th>
+          <th rowspan="2" style="width:155px;">Mã điểm đo</th>
+          <th rowspan="2" style="width:230px;">Tên trạm</th>
           <th rowspan="2" style="width:75px;">Công suất</th>
-          <th rowspan="2" style="width:110px;">Thời gian</th>
+          <th rowspan="2" style="width:115px;">Thời gian</th>
           <th colspan="3">Điện áp (V)</th>
           <th colspan="3">Dòng điện (A)</th>
           <th rowspan="2" style="width:105px;">${esc(lastColHeader)}</th>
@@ -840,6 +849,7 @@ function handleCSVUpload(e) {
   a.download = `Bao_Cao_${safeTab}.xls`;
   a.click();
 }
+
 
 
     function downloadCSV(content, filename) {
