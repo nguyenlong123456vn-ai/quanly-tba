@@ -1776,9 +1776,6 @@ function selectSearchedStation(ma) {
       searchInput.value = ma;
       searchInput.dispatchEvent(new Event('input'));
     }
-  }
-}
-
 document.addEventListener('click', function(e) {
   const box = document.getElementById('header-station-search');
   const dropdown = document.getElementById('header-search-dropdown');
@@ -1786,112 +1783,104 @@ document.addEventListener('click', function(e) {
     dropdown.style.display = 'none';
   }
 });
-function findVisibleDateInput() {
-  const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
-  return inputs.find(el => el.offsetWidth > 0 && el.offsetHeight > 0) || inputs[0] || document.getElementById('report-date');
-}
 
-function shiftReportDate(deltaDays) {
-  const dateEl = findVisibleDateInput();
-  let nextDateObj = null;
-
-  // 1. Tính ngày mới dựa trên ngày hiện tại đang hiển thị
-  if (dateEl && dateEl.tagName === 'INPUT' && dateEl.value) {
-    nextDateObj = new Date(dateEl.value + 'T00:00:00');
-  } else {
-    // Đọc trực tiếp chữ DD/MM/YYYY đang hiện giữa 2 nút mũi tên nếu input bị ẩn
-    const btnGroup = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement;
-    const match = btnGroup?.innerText.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    if (match) {
-      nextDateObj = new Date(`${match[3]}-${match[2]}-${match[1]}T00:00:00`);
-    } else {
-      nextDateObj = new Date();
-    }
-  }
-
-  nextDateObj.setDate(nextDateObj.getDate() + deltaDays);
-  const yyyy = nextDateObj.getFullYear();
-  const mm = String(nextDateObj.getMonth() + 1).padStart(2, '0');
-  const dd = String(nextDateObj.getDate()).padStart(2, '0');
+// 1. Hàm chuyển đổi & đồng bộ ngày chuẩn xác giữa lịch màu xanh (#report-date-picker), biến ẩn (#report-date) và nhãn nút
+function applyDateSelection(vnStr) {
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(vnStr)) return;
+  const [dd, mm, yyyy] = vnStr.split('/');
   const isoStr = `${yyyy}-${mm}-${dd}`;
-  const vnStr = `${dd}/${mm}/${yyyy}`;
 
-  // 2. Cập nhật đồng thời cả input[type="date"], select#report-date và thẻ hiển thị chữ bên cạnh
-  if (dateEl && dateEl.tagName === 'INPUT') {
-    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
-    if (nativeSetter) nativeSetter.call(dateEl, isoStr);
-    else dateEl.value = isoStr;
-    dateEl.dispatchEvent(new Event('input', { bubbles: true }));
-    dateEl.dispatchEvent(new Event('change', { bubbles: true }));
+  const reportInp = document.getElementById('report-date');
+  const oldPicker = document.getElementById('report-date-picker');
+  const calBtn = document.getElementById('pmtCalBtn');
+
+  if (reportInp) reportInp.value = vnStr;
+  if (oldPicker) oldPicker.value = isoStr;
+  if (calBtn) {
+    const firstSpan = calBtn.querySelector('span');
+    if (firstSpan) firstSpan.textContent = vnStr;
   }
 
-  const sel = document.getElementById('report-date');
-  if (sel && sel.tagName === 'SELECT') {
-    let opt = Array.from(sel.options).find(o => o.value === vnStr);
-    if (!opt) {
-      opt = new Option(vnStr, vnStr);
-      sel.add(opt);
-    }
-    sel.value = vnStr;
-    sel.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  // 3. Cập nhật nhãn chữ hiển thị ngày (nếu có lớp phủ giao diện) và tính lại toàn bộ bảng
-  const btnGroup = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement;
-  if (btnGroup) {
-    btnGroup.querySelectorAll('span, div').forEach(el => {
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(el.textContent.trim())) {
-        el.textContent = vnStr;
+  // Nạp dữ liệu của ngày được chọn từ kho lưu trữ nếu trong rawRows hiện tại chưa có ngày này
+  try {
+    const archive = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
+    if (archive[vnStr] && Array.isArray(archive[vnStr]) && archive[vnStr].length > 0) {
+      if (typeof rawRows !== 'undefined') {
+        const hasThisDate = rawRows.some(r => r.datePart === vnStr);
+        if (!hasThisDate) {
+          rawRows = archive[vnStr].map(r => (window.calcMetrics ? window.calcMetrics(r) : r));
+        }
       }
-    });
-  }
+    }
+  } catch (err) {}
+
   if (typeof recomputeAll === 'function') recomputeAll();
 }
 
+// 2. Xử lý 2 nút mũi tên lùi ◀ (-1) và tiến ▶ (+1) đúng từng ngày một
+function shiftReportDate(deltaDays) {
+  const reportInp = document.getElementById('report-date');
+  const oldPicker = document.getElementById('report-date-picker');
+  const calBtn = document.getElementById('pmtCalBtn');
+
+  let curVn = (reportInp?.value || calBtn?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '').trim();
+  let baseDate;
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(curVn)) {
+    const [d, m, y] = curVn.split('/').map(Number);
+    baseDate = new Date(y, m - 1, d);
+  } else if (oldPicker?.value) {
+    baseDate = new Date(oldPicker.value + 'T00:00:00');
+  } else {
+    baseDate = new Date();
+  }
+
+  baseDate.setDate(baseDate.getDate() + deltaDays);
+  const dd = String(baseDate.getDate()).padStart(2, '0');
+  const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
+  const yyyy = baseDate.getFullYear();
+  applyDateSelection(`${dd}/${mm}/${yyyy}`);
+}
+
+// 3. Lắng nghe khi người dùng bấm chọn ngày trực tiếp trên bảng lịch màu xanh
 document.addEventListener('change', function(e) {
-  const target = e.target;
-  if (target && target.tagName === 'INPUT' && target.type === 'date' && target.value) {
-    const [yyyy, mm, dd] = target.value.split('-');
-    if (yyyy && mm && dd) {
-      const ddmmyyyy = `${dd}/${mm}/${yyyy}`;
-      const sel = document.getElementById('report-date');
-      if (sel && sel.tagName === 'SELECT') {
-        let opt = Array.from(sel.options).find(o => o.value === ddmmyyyy);
-        if (!opt) {
-          opt = new Option(ddmmyyyy, ddmmyyyy);
-          sel.add(opt);
-        }
-        sel.value = ddmmyyyy;
-      }
-      if (typeof recomputeAll === 'function') recomputeAll();
-    }
+  if (e.target && e.target.id === 'report-date-picker' && e.target.value) {
+    const [yyyy, mm, dd] = e.target.value.split('-');
+    if (yyyy && mm && dd) applyDateSelection(`${dd}/${mm}/${yyyy}`);
   }
 }, true);
 
-(function autoSyncLatestDataDate() {
-  let lastCount = 0;
+// 4. Tự động lưu dữ liệu mới nạp vào kho lưu trữ (để hiện ô màu xanh & Đã lưu: X ngày) và mở ngày mới nhất
+(function autoArchiveAndSyncDate() {
+  let lastSig = '';
   setInterval(() => {
-    const rows = (typeof rawRows !== 'undefined' && Array.isArray(rawRows) ? rawRows : (window.rawRows || []));
-    if (rows.length > 0 && rows.length !== lastCount) {
-      lastCount = rows.length;
-      const dates = Array.from(new Set(rows.map(r => r.datePart || String(r.time || '').split(' ')[0]).filter(Boolean)));
-      if (dates.length > 0) {
-        dates.sort((a, b) => {
-          const [da, ma, ya] = a.split('/').map(Number);
-          const [db, mb, yb] = b.split('/').map(Number);
-          return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
-        });
-        const [dd, mm, yyyy] = dates[0].split('/');
-        const dateEl = findVisibleDateInput();
-        if (dateEl && dateEl.tagName === 'INPUT' && dateEl.type === 'date' && dd && mm && yyyy) {
-          dateEl.value = `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-          dateEl.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
-    }
-  }, 600);
-})();
+    if (typeof rawRows === 'undefined' || !Array.isArray(rawRows) || rawRows.length === 0) return;
 
+    const dates = Array.from(new Set(rawRows.map(r => r.datePart || String(r.time || '').split(' ')[0]).filter(d => /^\d{2}\/\d{2}\/\d{4}$/.test(d))));
+    if (dates.length === 0) return;
+
+    const sig = rawRows.length + '_' + dates.join(',');
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    // Lưu từng ngày có trong rawRows vào localStorage để lịch tô màu xanh và đếm số ngày đã lưu
+    try {
+      const archive = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
+      dates.forEach(d => {
+        const rowsOfDay = rawRows.filter(r => (r.datePart || String(r.time || '').split(' ')[0]) === d);
+        if (rowsOfDay.length > 0) archive[d] = rowsOfDay;
+      });
+      localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(archive));
+    } catch (err) {}
+
+    // Sắp xếp tìm ngày mới nhất trong dữ liệu vừa nạp và hiển thị ngay ngày đó
+    dates.sort((a, b) => {
+      const [da, ma, ya] = a.split('/').map(Number);
+      const [db, mb, yb] = b.split('/').map(Number);
+      return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
+    });
+    applyDateSelection(dates[0]);
+  }, 500);
+})();
 </script>
 
 </body>
