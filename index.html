@@ -688,7 +688,7 @@ function handleCSVUpload(e) {
 
     }
 
-   function exportCurrentCSV() {
+  function exportCurrentCSV() {
   const tbl = document.querySelector('#table-container table');
   if (!tbl) return;
 
@@ -699,26 +699,147 @@ function handleCSVUpload(e) {
   const idxTen = findCol(['tên', 'trạm', 'ten']);
   const idxCs = findCol(['công suất', 'cs', 'kva']);
   const idxTime = findCol(['thời gian', 'time', 'ngày', 'giờ']);
-  const idxU = findCol(['điện áp', 'ua', 'u (v)', 'áp']);
-  const idxI = findCol(['dòng', 'ia', 'i (a)']);
+  const idxUa = findCol(['ua']);
+  const idxUb = findCol(['ub']);
+  const idxUc = findCol(['uc']);
+  const idxU = findCol(['điện áp', 'u (v)', 'áp']);
+  const idxIa = findCol(['ia']);
+  const idxIb = findCol(['ib']);
+  const idxIc = findCol(['ic']);
+  const idxI = findCol(['dòng', 'i (a)']);
 
   const tabName = (typeof currentTab !== 'undefined' ? String(currentTab) : '').toLowerCase();
   const isVoltageTab = tabName.includes('volt') || tabName.includes('ap') || tabName.includes('áp') || headers.some(h => h.includes('điện áp cao') || h.includes('điện áp thấp'));
   const isUnbalanceTab = tabName.includes('unbal') || tabName.includes('lech') || tabName.includes('lệch') || headers.some(h => h.includes('lệch pha'));
 
   let title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP';
-  let lastColHeader = '% Quá tải';
+  let lastColHeader = '% Tải max';
   let idxLast = findCol(['quá tải', 'tải', '%']);
 
   if (isVoltageTab) {
-    title = 'BÁO CÁO TRẠM BIẾN ÁP VI PHẠM ĐIỆN ÁP (CAO / THẤP)';
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP VI PHẠM ĐIỆN ÁP';
     lastColHeader = 'Cao / Thấp (V)';
-    idxLast = findCol(['chênh', 'cao', 'thấp', 'vượt', 'vi phạm', 'điện áp']);
+    idxLast = findCol(['chênh', 'cao', 'thấp', 'vượt', 'vi phạm']);
   } else if (isUnbalanceTab) {
-    title = 'BÁO CÁO TRẠM BIẾN ÁP LỆCH PHA';
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP LỆCH PHA';
     lastColHeader = '% Lệch pha';
     idxLast = findCol(['lệch', '%']);
   }
+
+  const reportDate = document.getElementById('report-date')?.value || '';
+  const bodyRows = Array.from(tbl.querySelectorAll('tbody tr'));
+  if (bodyRows.length === 0) {
+    alert('Không có dữ liệu trong bảng để xuất!');
+    return;
+  }
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const split3Phases = (str) => {
+    const nums = String(str || '').match(/-?\d+(\.\d+)?/g);
+    if (nums && nums.length >= 3) return [nums[0], nums[1], nums[2]];
+    const parts = String(str || '').split(/[\/|,-]+/).map(s => s.trim()).filter(Boolean);
+    return [parts[0] || '', parts[1] || '', parts[2] || ''];
+  };
+
+  let tableRowsHtml = '';
+  bodyRows.forEach((tr, index) => {
+    const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.replace(/\n+/g, ' ').trim());
+    if (cells.length === 0) return;
+
+    const getVal = (idx, fallback = '') => (idx >= 0 && cells[idx] !== undefined ? cells[idx] : fallback);
+    const ma = getVal(idxMa, cells[1] || '');
+    const ten = getVal(idxTen, cells[2] || '');
+    const cs = getVal(idxCs, cells[3] || '');
+    const time = getVal(idxTime, cells[4] || '');
+
+    let ua = getVal(idxUa, ''), ub = getVal(idxUb, ''), uc = getVal(idxUc, '');
+    if (!ua && !ub && !uc) {
+      [ua, ub, uc] = split3Phases(getVal(idxU, ''));
+    }
+
+    let ia = getVal(idxIa, ''), ib = getVal(idxIb, ''), ic = getVal(idxIc, '');
+    if (!ia && !ib && !ic) {
+      [ia, ib, ic] = split3Phases(getVal(idxI, ''));
+    }
+
+    let chiSoCuoi = getVal(idxLast, cells[cells.length - 1] || '');
+
+    if (isVoltageTab) {
+      const uNums = [ua, ub, uc].map(Number).filter(n => !isNaN(n) && n > 100 && n < 350);
+      if (uNums.length > 0) {
+        const maxU = Math.max(...uNums);
+        const minU = Math.min(...uNums);
+        if (maxU > 240) {
+          chiSoCuoi = `Cao +${(maxU - 240).toFixed(1)}V`;
+        } else if (minU < 198) {
+          chiSoCuoi = `Thấp -${(198 - minU).toFixed(1)}V`;
+        }
+      }
+    }
+
+    tableRowsHtml += `
+      <tr>
+        <td style="text-align:center;">${index + 1}</td>
+        <td style="mso-number-format:'\\@';text-align:center;">${esc(ma)}</td>
+        <td>${esc(ten)}</td>
+        <td style="text-align:right;">${esc(cs)}</td>
+        <td style="text-align:center;">${esc(time)}</td>
+        <td style="text-align:center;">${esc(ua)}</td>
+        <td style="text-align:center;">${esc(ub)}</td>
+        <td style="text-align:center;">${esc(uc)}</td>
+        <td style="text-align:center;">${esc(ia)}</td>
+        <td style="text-align:center;">${esc(ib)}</td>
+        <td style="text-align:center;">${esc(ic)}</td>
+        <td style="text-align:center;font-weight:bold;">${esc(chiSoCuoi)}</td>
+      </tr>`;
+  });
+
+  const excelHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
+    <head><meta charset="UTF-8">
+    <style>
+      body { font-family: 'Times New Roman', Arial, sans-serif; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #000000; padding: 5px 6px; font-size: 11pt; vertical-align: middle; }
+      th { background-color: #FFFFFF; font-weight: bold; text-align: center; }
+      .title { font-size: 14pt; font-weight: bold; text-align: center; border: none; padding: 6px; }
+      .sub { font-size: 11pt; font-style: italic; text-align: center; border: none; padding-bottom: 8px; }
+    </style>
+    </head>
+    <body>
+      <table>
+        <tr><td colspan="12" class="title">${esc(title)}</td></tr>
+        ${reportDate ? `<tr><td colspan="12" class="sub">Ngày báo cáo: ${esc(reportDate)}</td></tr>` : ''}
+        <tr>
+          <th rowspan="2" style="width:40px;">STT</th>
+          <th rowspan="2" style="width:135px;">Mã điểm đo</th>
+          <th rowspan="2" style="width:210px;">Tên trạm</th>
+          <th rowspan="2" style="width:75px;">Công suất</th>
+          <th rowspan="2" style="width:110px;">Thời gian</th>
+          <th colspan="3">Điện áp (V)</th>
+          <th colspan="3">Dòng điện (A)</th>
+          <th rowspan="2" style="width:105px;">${esc(lastColHeader)}</th>
+        </tr>
+        <tr>
+          <th style="width:65px;">A</th>
+          <th style="width:65px;">B</th>
+          <th style="width:65px;">C</th>
+          <th style="width:65px;">A</th>
+          <th style="width:65px;">B</th>
+          <th style="width:65px;">C</th>
+        </tr>
+        ${tableRowsHtml}
+      </table>
+    </body>
+    </html>`;
+
+  const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const safeTab = (typeof currentTab !== 'undefined' ? currentTab : 'Du_Lieu').replace(/[^a-zA-Z0-9_-]/g, '_');
+  a.download = `Bao_Cao_${safeTab}.xls`;
+  a.click();
+}
 
   const reportDate = document.getElementById('report-date')?.value || '';
   const bodyRows = Array.from(tbl.querySelectorAll('tbody tr'));
