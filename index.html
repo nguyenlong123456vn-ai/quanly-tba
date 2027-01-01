@@ -138,15 +138,15 @@
         <button type="button" onclick="exportCurrentCSV()" class="btn btn-dark">📥 Xuất Excel/CSV bảng đang xem</button>
    
       </div>
-      <div class="btn-group">
+        <div class="btn-group">
       <label style="font-weight:600;font-size:12px;">Ngày báo cáo:</label>
-      <select id="date-select" class="input-ctrl" onchange="recomputeAll()"></select>
-      <div style="display:none;">
-        <label style="font-weight:600;font-size:12px;">Ngưỡng lệch pha (%):</label>
-        <input type="number" id="unbalance-limit" class="input-ctrl" style="width:65px;padding:6px 8px;" value="30" onchange="recomputeAll()" />
-      </div>
+      <select id="report-date" class="input-ctrl" onchange="recomputeAll()"></select>
     </div>
   </div>
+  <div style="display:none !important;">
+    <input type="number" id="unbalance-limit" value="30" />
+  </div>
+
     <!-- KPI Cards -->
     <div class="kpi-grid">
       <div class="kpi-card red">
