@@ -1524,6 +1524,8 @@ function handleCatalogCSV(file) {
       ico.textContent = '📅';
       btn.append(txt, ico);
     }
+      window.pmtUpdateCal = updateBtnLabel;
+
 
     function renderCalendar() {
       pop.innerHTML = '';
@@ -1784,112 +1786,89 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// 1. Hàm chuyển đổi & đồng bộ ngày chuẩn xác giữa lịch màu xanh (#report-date-picker), biến ẩn (#report-date) và nhãn nút
 window.applyDateSelection = function(vnStr) {
   if (!/^\d{2}\/\d{2}\/\d{4}$/.test(vnStr)) return;
   const [dd, mm, yyyy] = vnStr.split('/');
-  const isoStr = `${yyyy}-${mm}-${dd}`;
-
   const reportInp = document.getElementById('report-date');
   const oldPicker = document.getElementById('report-date-picker');
-  const calBtn = document.getElementById('pmtCalBtn');
 
   if (reportInp) reportInp.value = vnStr;
-  if (oldPicker) oldPicker.value = isoStr;
+  if (oldPicker) oldPicker.value = `${yyyy}-${mm}-${dd}`;
 
   try {
     const archive = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
-    if (archive[vnStr] && Array.isArray(archive[vnStr]) && archive[vnStr].length > 0) {
-      if (typeof rawRows !== 'undefined') {
-        const hasThisDate = rawRows.some(r => r.datePart === vnStr);
-        if (!hasThisDate) {
-          rawRows = archive[vnStr].map(r => (window.calcMetrics ? window.calcMetrics(r) : r));
-        }
+    if (archive[vnStr] && Array.isArray(archive[vnStr]) && archive[vnStr].length > 0 && typeof rawRows !== 'undefined') {
+      if (!rawRows.some(r => r.datePart === vnStr)) {
+        rawRows = archive[vnStr].map(r => (window.calcMetrics ? window.calcMetrics(r) : r));
       }
     }
   } catch (err) {}
 
-  if (calBtn) {
-    const archive = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
-    const hasData = Boolean(archive[vnStr] && archive[vnStr].length > 0);
-    const firstSpan = calBtn.querySelector('span');
-    if (firstSpan) {
-      firstSpan.textContent = vnStr;
-      firstSpan.style.cssText = hasData
-        ? 'color:#065f46;background:#d1fae5;padding:1px 6px;border-radius:4px;'
-        : 'color:#0f172a;background:transparent;padding:1px 6px;border-radius:4px;';
-    }
-  }
-
+  if (typeof window.pmtUpdateCal === 'function') window.pmtUpdateCal();
   if (typeof recomputeAll === 'function') recomputeAll();
 };
 
 window.shiftReportDate = function(deltaDays) {
   const reportInp = document.getElementById('report-date');
-  const oldPicker = document.getElementById('report-date-picker');
   const calBtn = document.getElementById('pmtCalBtn');
+  const curVn = (reportInp?.value || calBtn?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '01/01/2027').trim();
 
-  let curVn = (reportInp?.value || calBtn?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '').trim();
-  let baseDate;
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(curVn)) {
-    const [d, m, y] = curVn.split('/').map(Number);
-    baseDate = new Date(y, m - 1, d);
-  } else if (oldPicker?.value) {
-    baseDate = new Date(oldPicker.value + 'T00:00:00');
-  } else {
-    baseDate = new Date();
-  }
-
+  const [d, m, y] = curVn.split('/').map(Number);
+  const baseDate = (d && m && y) ? new Date(y, m - 1, d) : new Date();
   baseDate.setDate(baseDate.getDate() + deltaDays);
+
   const dd = String(baseDate.getDate()).padStart(2, '0');
   const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
   const yyyy = baseDate.getFullYear();
   window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
 };
 
-
-// 3. Lắng nghe khi người dùng bấm chọn ngày trực tiếp trên bảng lịch màu xanh
-document.addEventListener('change', function(e) {
-  if (e.target && e.target.id === 'report-date-picker' && e.target.value) {
-    const [yyyy, mm, dd] = e.target.value.split('-');
-    if (yyyy && mm && dd) window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
-
-  }
-}, true);
-
-// 4. Tự động lưu dữ liệu mới nạp vào kho lưu trữ (để hiện ô màu xanh & Đã lưu: X ngày) và mở ngày mới nhất
 (function autoArchiveAndSyncDate() {
   let lastSig = '';
+  let initializedFromArchive = false;
+
   setInterval(() => {
-    if (typeof rawRows === 'undefined' || !Array.isArray(rawRows) || rawRows.length === 0) return;
-
-    const dates = Array.from(new Set(rawRows.map(r => r.datePart || String(r.time || '').split(' ')[0]).filter(d => /^\d{2}\/\d{2}\/\d{4}$/.test(d))));
-    if (dates.length === 0) return;
-
-    const sig = rawRows.length + '_' + dates.join(',');
-    if (sig === lastSig) return;
-    lastSig = sig;
-
-    // Lưu từng ngày có trong rawRows vào localStorage để lịch tô màu xanh và đếm số ngày đã lưu
     try {
       const archive = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
-      dates.forEach(d => {
-        const rowsOfDay = rawRows.filter(r => (r.datePart || String(r.time || '').split(' ')[0]) === d);
-        if (rowsOfDay.length > 0) archive[d] = rowsOfDay;
-      });
-      localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(archive));
+
+      if (typeof rawRows !== 'undefined' && Array.isArray(rawRows) && rawRows.length > 0) {
+        const dates = Array.from(new Set(rawRows.map(r => r.datePart || String(r.time || '').split(' ')[0]).filter(d => /^\d{2}\/\d{2}\/\d{4}$/.test(d))));
+        const sig = rawRows.length + '_' + dates.join(',');
+        if (dates.length > 0 && sig !== lastSig) {
+          lastSig = sig;
+          dates.forEach(d => {
+            const rowsOfDay = rawRows.filter(r => (r.datePart || String(r.time || '').split(' ')[0]) === d);
+            if (rowsOfDay.length > 0) archive[d] = rowsOfDay;
+          });
+          localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(archive));
+
+          dates.sort((a, b) => {
+            const [da, ma, ya] = a.split('/').map(Number);
+            const [db, mb, yb] = b.split('/').map(Number);
+            return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
+          });
+          window.applyDateSelection(dates[0]);
+          initializedFromArchive = true;
+          return;
+        }
+      }
+
+      if (!initializedFromArchive) {
+        const savedDates = Object.keys(archive).filter(k => Array.isArray(archive[k]) && archive[k].length > 0);
+        if (savedDates.length > 0) {
+          initializedFromArchive = true;
+          savedDates.sort((a, b) => {
+            const [da, ma, ya] = a.split('/').map(Number);
+            const [db, mb, yb] = b.split('/').map(Number);
+            return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
+          });
+          window.applyDateSelection(savedDates[0]);
+        }
+      }
     } catch (err) {}
-
-    // Sắp xếp tìm ngày mới nhất trong dữ liệu vừa nạp và hiển thị ngay ngày đó
-    dates.sort((a, b) => {
-      const [da, ma, ya] = a.split('/').map(Number);
-      const [db, mb, yb] = b.split('/').map(Number);
-      return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
-    });
-       window.applyDateSelection(dates[0]);
-
   }, 500);
 })();
+
 </script>
 
 </body>
