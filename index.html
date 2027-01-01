@@ -893,6 +893,8 @@ function handleCatalogCSV(file) {
 
 
       inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
+    let nextEl = bar.nextElementSibling;
+    while (nextEl) { nextEl.style.display = 'none'; nextEl = nextEl.nextElementSibling; }
 
       ['in-ma', 'in-ten', 'in-cs', 'in-idm', 'in-pha', 'in-time', 'in-ua', 'in-ub', 'in-uc', 'in-ia', 'in-ib', 'in-ic'].forEach(id => {
         const el = document.getElementById(id);
