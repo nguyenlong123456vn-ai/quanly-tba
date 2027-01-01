@@ -689,7 +689,18 @@ function handleCSVUpload(e) {
     }
 
 function exportCurrentCSV() {
-  if (typeof stations === 'undefined' || !Array.isArray(stations) || stations.length === 0) {
+  const allRows = (typeof rawRows !== 'undefined' && Array.isArray(rawRows) ? rawRows : (window.rawRows || []));
+  const targetDate = document.getElementById('report-date')?.value || document.getElementById('date-select')?.value || '';
+  const dayRows = targetDate ? allRows.filter(r => String(r.time || '').startsWith(targetDate)) : allRows;
+
+  const stMap = new Map();
+  dayRows.forEach(r => {
+    if (!stMap.has(r.ma)) stMap.set(r.ma, { ma: r.ma, ten: r.ten, cs: r.cs, rows: [] });
+    stMap.get(r.ma).rows.push(r);
+  });
+  const stations = Array.from(stMap.values());
+
+  if (stations.length === 0) {
     alert('Chưa có dữ liệu trạm để xuất!');
     return;
   }
