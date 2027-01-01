@@ -346,8 +346,10 @@
     }
 
     function recomputeAll() {
-  const rawDateVal = (document.querySelector('input[type="date"]')?.value || document.getElementById('report-date')?.value || '').trim();
+  const visibleBoxDate = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '';
+  const rawDateVal = (visibleBoxDate || document.querySelector('input[type="date"]')?.value || document.getElementById('report-date')?.value || '').trim();
   const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDateVal) ? rawDateVal.split('-').reverse().join('/') : rawDateVal;
+
   const unbalLim = Number(document.getElementById('unbalance-limit')?.value) || 30;
   document.getElementById('kpi-unbal-sub').textContent = `Ngưỡng lệch pha ≥ ${unbalLim}%`;
 
