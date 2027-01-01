@@ -345,11 +345,13 @@
     }
 
     function recomputeAll() {
-      const targetDate = document.getElementById('report-date').value.trim();
-      const unbalLim = Number(document.getElementById('unbalance-limit').value) || 15;
-      document.getElementById('kpi-unbal-sub').textContent = `Ngưỡng lệch pha ≥ ${unbalLim}%`;
+  const rawDateVal = (document.querySelector('input[type="date"]')?.value || document.getElementById('report-date')?.value || '').trim();
+  const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDateVal) ? rawDateVal.split('-').reverse().join('/') : rawDateVal;
+  const unbalLim = Number(document.getElementById('unbalance-limit')?.value) || 30;
+  document.getElementById('kpi-unbal-sub').textContent = `Ngưỡng lệch pha ≥ ${unbalLim}%`;
 
-      const dayRows = rawRows.filter(r => !targetDate || r.datePart === targetDate);
+  const dayRows = rawRows.filter(r => !targetDate || r.datePart === targetDate);
+
       const byStation = {};
       dayRows.forEach(r => {
         if (!byStation[r.ma]) byStation[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, rows: [] };
