@@ -114,9 +114,13 @@
           <p>Công ty Điện lực Vĩnh Long</p>
         </div>
       </div>
-      <div class="btn-group">
-        <span style="background:rgba(0,0,0,0.3);padding:5px 10px;border-radius:6px;font-size:12px;">👤 Đơn vị: <b>Tổ Kỹ thuật</b></span>
+         <div class="btn-group" style="display:flex;align-items:center;gap:12px;position:relative;">
+      <div style="position:relative;">
+        <input type="text" id="header-station-search" oninput="handleHeaderStationSearch(this.value)" onfocus="handleHeaderStationSearch(this.value)" placeholder="🔍 Nhập tên trạm hoặc mã trạm..." autocomplete="off" style="width:270px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.95);color:#0f172a;font-size:13px;outline:none;box-shadow:0 2px 4px rgba(0,0,0,0.12);" />
+        <div id="header-search-dropdown" style="display:none;position:absolute;top:115%;right:0;width:430px;max-height:380px;overflow-y:auto;background:#ffffff;color:#1e293b;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.25);border:1px solid #cbd5e1;z-index:9999;text-align:left;"></div>
       </div>
+      <span style="background:rgba(0,0,0,0.3);padding:5px 10px;border-radius:6px;font-size:12px;white-space:nowrap;">👤 Đơn vị: <b>Tổ Kỹ thuật</b></span>
+    </div>
     </div>
   </header>
 
@@ -1686,6 +1690,90 @@ function handleCatalogCSV(file) {
     }
   }, 500);
 })();
+function handleHeaderStationSearch(keyword) {
+  const dropdown = document.getElementById('header-search-dropdown');
+  if (!dropdown) return;
+
+  const q = String(keyword || '').trim().toLowerCase();
+  if (!q) {
+    dropdown.style.display = 'none';
+    dropdown.innerHTML = '';
+    return;
+  }
+
+  const allRows = (typeof rawRows !== 'undefined' && Array.isArray(rawRows) ? rawRows : (window.rawRows || []));
+  if (allRows.length === 0) {
+    dropdown.style.display = 'block';
+    dropdown.innerHTML = '<div style="padding:12px;font-size:13px;color:#64748b;">Chưa có dữ liệu. Vui lòng nạp file MDAS trước!</div>';
+    return;
+  }
+
+  const targetDate = document.getElementById('report-date')?.value || document.getElementById('date-select')?.value || '';
+  const dayRows = targetDate ? allRows.filter(r => String(r.time || '').startsWith(targetDate)) : allRows;
+  const unbalLim = Number(document.getElementById('unbal-limit')?.value || 15);
+
+  const stMap = new Map();
+  dayRows.forEach(r => {
+    const ma = String(r.ma || '');
+    const ten = String(r.ten || '');
+    if (ma.toLowerCase().includes(q) || ten.toLowerCase().includes(q)) {
+      if (!stMap.has(ma)) stMap.set(ma, { ma, ten, cs: r.cs, rows: [] });
+      stMap.get(ma).rows.push(r);
+    }
+  });
+
+  const matched = Array.from(stMap.values()).slice(0, 15);
+  if (matched.length === 0) {
+    dropdown.style.display = 'block';
+    dropdown.innerHTML = `<div style="padding:12px;font-size:13px;color:#64748b;">Không tìm thấy trạm nào khớp với "<b>${keyword}</b>"</div>`;
+    return;
+  }
+
+  dropdown.style.display = 'block';
+  dropdown.innerHTML = matched.map(s => {
+    const maxTai = Math.max(...s.rows.map(r => Number(r.pctTaiTram) || 0));
+    const maxTaiPha = Math.max(...s.rows.map(r => Number(r.pctTaiPha) || 0));
+    const maxLech = Math.max(...s.rows.map(r => Number(r.pctLechPha) || 0));
+    const hasVoltErr = s.rows.some(r => r.uStatus && r.uStatus !== 'BT');
+
+    let badges = [];
+    if (maxTai >= 100) badges.push(`<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:600;">Quá tải ${maxTai}%</span>`);
+    else if (maxTai >= 80) badges.push(`<span style="background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:4px;font-weight:600;">Tải cao ${maxTai}%</span>`);
+    if (maxTaiPha >= 100 && maxTai < 100) badges.push(`<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:600;">Quá tải pha ${maxTaiPha}%</span>`);
+    if (maxLech >= unbalLim) badges.push(`<span style="background:#f3e8ff;color:#7e22ce;padding:2px 6px;border-radius:4px;font-weight:600;">Lệch pha ${maxLech}%</span>`);
+    if (hasVoltErr) badges.push(`<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-weight:600;">Vi phạm điện áp</span>`);
+    if (badges.length === 0) badges.push(`<span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-weight:600;">Bình thường (Max ${maxTai}%)</span>`);
+
+    return `
+      <div onclick="selectSearchedStation('${s.ma}')" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
+        <div style="font-weight:700;font-size:13px;color:#0f172a;">${s.ten || 'Chưa có tên'} <span style="font-weight:400;color:#64748b;font-size:12px;">(${s.cs || '?'} kVA)</span></div>
+        <div style="font-size:11.5px;color:#475569;margin:2px 0 5px;">Mã ĐĐ: <b>${s.ma}</b></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:11px;">${badges.join('')}</div>
+      </div>`;
+  }).join('');
+}
+
+function selectSearchedStation(ma) {
+  const dropdown = document.getElementById('header-search-dropdown');
+  if (dropdown) dropdown.style.display = 'none';
+  if (typeof openStationDetail === 'function') {
+    openStationDetail(ma);
+  } else {
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) {
+      searchInput.value = ma;
+      searchInput.dispatchEvent(new Event('input'));
+    }
+  }
+}
+
+document.addEventListener('click', function(e) {
+  const box = document.getElementById('header-station-search');
+  const dropdown = document.getElementById('header-search-dropdown');
+  if (box && dropdown && !box.contains(e.target) && !dropdown.contains(e.target)) {
+    dropdown.style.display = 'none';
+  }
+});
 </script>
 
 </body>
