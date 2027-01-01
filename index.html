@@ -794,11 +794,23 @@ function handleCSVUpload(e) {
     return res;
   }
 
-  function handleCatalogCSV(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const text = e.target.result.replace(/^\uFEFF/, '');
+function handleCatalogCSV(file) {
+
+  if (!file) return;
+  const fileName = file.name.toLowerCase();
+  const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.xlsb');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    let text = '';
+    if (isExcel) {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      text = XLSX.utils.sheet_to_csv(firstSheet);
+    } else {
+      text = e.target.result.replace(/^\uFEFF/, '');
+    }
+
       const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
       const sample = lines.slice(0, 5).join('\n');
       const sep = (sample.split(';').length > sample.split(',').length) ? ';' : ',';
@@ -840,7 +852,12 @@ function handleCSVUpload(e) {
         alert('Không tìm thấy mã điểm đo (PB09...) trong file CSV.');
       }
     };
+   if (isExcel) {
+    reader.readAsArrayBuffer(file);
+  } else {
     reader.readAsText(file, 'UTF-8');
+  }
+
   }
 
   function autoFillAddModal(rawCode) {
@@ -871,7 +888,8 @@ function handleCSVUpload(e) {
       bar.id = 'pmtCatalogBar';
       bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
       bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>' +
-        '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📂 Cập nhật file Công suất/ĐM (.csv)<input type="file" accept=".csv" style="display:none" id="pmtCatalogFileInput"></label>';
+        + '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📁 Cập nhật file Công suất/ĐM (.csv, Excel)<input type="file" accept=".csv,.txt,.xlsx,.xls,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none" id="pmtCatalogFileInput"></label>';
+
       inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
 
       ['in-ma', 'in-ten', 'in-cs', 'in-idm', 'in-pha', 'in-time', 'in-ua', 'in-ub', 'in-uc', 'in-ia', 'in-ib', 'in-ic'].forEach(id => {
