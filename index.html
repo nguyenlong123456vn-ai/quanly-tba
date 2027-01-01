@@ -887,8 +887,8 @@ function handleCatalogCSV(file) {
       const bar = document.createElement('div');
       bar.id = 'pmtCatalogBar';
       bar.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#1e3a8a;';
-      bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>' +
-        + '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📁 Cập nhật file Công suất/ĐM (.csv, Excel)<input type="file" accept=".csv,.txt,.xlsx,.xls,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none" id="pmtCatalogFileInput"></label>';
+      bar.innerHTML = '<div><strong>Danh mục Công suất & ĐM:</strong> <span id="pmtCatalogCount" style="background:#1d4ed8;color:#fff;padding:1px 8px;border-radius:10px;font-weight:700;">' + total + '</span> trạm</div>'
+      + '<label style="background:#1d4ed8;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">📁 Cập nhật file Công suất/ĐM (.csv, Excel)<input type="file" accept=".csv,.txt,.xlsx,.xls,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none" id="pmtCatalogFileInput"></label>';
 
       inMa.parentElement.parentElement.insertBefore(bar, inMa.parentElement);
 
