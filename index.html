@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PCMS - HỆ THỐNG QUẢN LÝ VẬN HÀNH TBA 24H - ĐL PHƯỚC MỸ TRUNG</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #1e293b; font-size: 13px; }
@@ -109,10 +111,12 @@
     <!-- Thanh công cụ -->
     <div class="card toolbar">
       <div class="btn-group">
-        <label class="btn btn-green" style="cursor:pointer;">
-          📂 Nạp file MDAS (.csv)
-          <input type="file" id="csv-file" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)" />
-        </label>
+<label class="btn btn-green" style="cursor:pointer;">
+  Nạp file MDAS (.csv, Excel)
+  <input type="file" id="csv-file" accept=".csv,.txt,.xlsx,.xls,.xlsb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" onchange="handleCSVUpload(event)" />
+</label>
+
+
         <button type="button" onclick="openAddModal()" class="btn btn-blue">Cập nhật công suất/ĐM</button>
         <button type="button" onclick="exportCurrentCSV()" class="btn btn-dark">📥 Xuất Excel/CSV bảng đang xem</button>
    
@@ -580,13 +584,24 @@
       closeAddModal();
       recomputeAll();
     }
+function handleCSVUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fileName = file.name.toLowerCase();
+  const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.xlsb');
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    let text = '';
+    if (isExcel) {
+      const data = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      text = XLSX.utils.sheet_to_csv(firstSheet);
+    } else {
+      text = evt.target.result.replace(/^\uFEFF/, '');
+    }
 
-       function handleCSVUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        const text = evt.target.result.replace(/^\uFEFF/, '');
+
         const lines = text.split(/\r?\n/).filter(l => l.trim());
         if (lines.length < 2) return;
         const sample = lines.slice(0, 5).join('\n');
@@ -664,7 +679,13 @@
           alert('Không tìm thấy cột Mã điểm đo (PB09...) trong file CSV.');
         }
       };
-      reader.readAsText(file, 'UTF-8');
+
+  if (isExcel) {
+    reader.readAsArrayBuffer(file);
+  } else {
+    reader.readAsText(file, 'UTF-8');
+  }
+
     }
 
     function exportCurrentCSV() {
