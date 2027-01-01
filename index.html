@@ -139,10 +139,11 @@
    
       </div>
       <div class="btn-group">
-        <label style="font-weight:600;font-size:12px;">Ngày báo cáo:</label>
-        <input type="text" id="report-date" class="input-ctrl" style="width:110px;padding:6px 8px;" value="30/12/2026" onchange="recomputeAll()" />
+      <label style="font-weight:600;font-size:12px;">Ngày báo cáo:</label>
+      <select id="date-select" class="input-ctrl" onchange="recomputeAll()"></select>
+      <div style="display:none;">
         <label style="font-weight:600;font-size:12px;">Ngưỡng lệch pha (%):</label>
-        <input type="number" id="unbalance-limit" class="input-ctrl" style="width:65px;padding:6px 8px;" value="15" onchange="recomputeAll()" />
+        <input type="number" id="unbalance-limit" class="input-ctrl" style="width:65px;padding:6px 8px;" value="30" onchange="recomputeAll()" />
       </div>
     </div>
 
@@ -724,7 +725,8 @@ function exportCurrentCSV() {
 
   const tab = typeof currentTab !== 'undefined' ? String(currentTab) : '';
   const searchVal = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
-  const unbalLim = Number(document.getElementById('unbal-limit')?.value || 15);
+  const unbalLim = Number(document.getElementById('unbalance-limit')?.value || 30);
+
 
   const filterSearch = (s) => {
     if (!searchVal) return true;
@@ -1710,7 +1712,8 @@ function handleHeaderStationSearch(keyword) {
 
   const targetDate = document.getElementById('report-date')?.value || document.getElementById('date-select')?.value || '';
   const dayRows = targetDate ? allRows.filter(r => String(r.time || '').startsWith(targetDate)) : allRows;
-  const unbalLim = Number(document.getElementById('unbal-limit')?.value || 15);
+   const unbalLim = Number(document.getElementById('unbalance-limit')?.value || 30);
+
 
   const stMap = new Map();
   dayRows.forEach(r => {
