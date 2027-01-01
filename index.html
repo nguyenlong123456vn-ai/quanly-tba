@@ -688,59 +688,82 @@ function handleCSVUpload(e) {
 
     }
 
- function exportCurrentCSV() {
-  const tbl = document.querySelector('#table-container table');
-  if (!tbl) return;
+function exportCurrentCSV() {
+  if (typeof stations === 'undefined' || !Array.isArray(stations) || stations.length === 0) {
+    alert('Chưa có dữ liệu trạm để xuất!');
+    return;
+  }
 
-  const headers = Array.from(tbl.querySelectorAll('thead th')).map(th => th.innerText.trim().toLowerCase());
-  const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+  const tab = typeof currentTab !== 'undefined' ? String(currentTab) : '';
+  const searchVal = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const unbalLim = Number(document.getElementById('unbal-limit')?.value || 15);
 
-  const idxMa = findCol(['mã', 'điểm đo', 'ma']);
-  const idxTen = findCol(['tên', 'trạm', 'ten']);
-  const idxCs = findCol(['công suất', 'cs', 'kva']);
-  const idxTime = findCol(['thời gian', 'time', 'ngày', 'giờ']);
-  const idxUa = findCol(['ua']);
-  const idxUb = findCol(['ub']);
-  const idxUc = findCol(['uc']);
-  const idxU = findCol(['điện áp', 'u (v)', 'áp']);
-  const idxIa = findCol(['ia']);
-  const idxIb = findCol(['ib']);
-  const idxIc = findCol(['ic']);
-  const idxI = findCol(['dòng', 'i (a)']);
-
-  const tabName = (typeof currentTab !== 'undefined' ? String(currentTab) : '').toLowerCase();
-  const isVoltageTab = tabName.includes('volt') || tabName.includes('ap') || tabName.includes('áp') || headers.some(h => h.includes('điện áp cao') || h.includes('điện áp thấp'));
-  const isUnbalanceTab = tabName.includes('unbal') || tabName.includes('lech') || tabName.includes('lệch') || headers.some(h => h.includes('lệch pha'));
+  const filterSearch = (s) => {
+    if (!searchVal) return true;
+    return String(s.ma || '').toLowerCase().includes(searchVal) || String(s.ten || '').toLowerCase().includes(searchVal);
+  };
 
   let title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP';
   let lastColHeader = '% Tải max';
-  let idxLast = findCol(['quá tải', 'tải', '%']);
+  let exportRows = [];
 
-  if (isVoltageTab) {
-    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP VI PHẠM ĐIỆN ÁP';
-    lastColHeader = 'Cao / Thấp (V)';
-    idxLast = findCol(['chênh', 'cao', 'thấp', 'vượt', 'vi phạm']);
-  } else if (isUnbalanceTab) {
+  if (tab === 'tab-ov') {
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP QUÁ TẢI';
+    lastColHeader = '% Tải max';
+    stations.filter(s => filterSearch(s) && s.rows.some(r => r.pctTaiTram >= 100)).forEach(s => {
+      const hits = s.rows.filter(r => r.pctTaiTram >= 100);
+      const mx = hits.reduce((a, b) => (b.pctTaiTram > a.pctTaiTram ? b : a), hits[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: `${mx.pctTaiTram}%` });
+    });
+  } else if (tab === 'tab-ov-phase') {
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP QUÁ TẢI PHA';
+    lastColHeader = '% Tải pha max';
+    stations.filter(s => filterSearch(s) && s.rows.some(r => r.pctTaiPha >= 100)).forEach(s => {
+      const hits = s.rows.filter(r => r.pctTaiPha >= 100);
+      const mx = hits.reduce((a, b) => (b.pctTaiPha > a.pctTaiPha ? b : a), hits[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: `${mx.pctTaiPha}%` });
+    });
+  } else if (tab === 'tab-unbal') {
     title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP LỆCH PHA';
     lastColHeader = '% Lệch pha';
-    idxLast = findCol(['lệch', '%']);
+    stations.filter(s => filterSearch(s) && s.rows.some(r => r.pctLechPha >= unbalLim)).forEach(s => {
+      const hits = s.rows.filter(r => r.pctLechPha >= unbalLim);
+      const mx = hits.reduce((a, b) => (b.pctLechPha > a.pctLechPha ? b : a), hits[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: `${mx.pctLechPha}%` });
+    });
+  } else if (tab === 'tab-volt') {
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP VI PHẠM ĐIỆN ÁP';
+    lastColHeader = 'Cao / Thấp (V)';
+    stations.filter(s => filterSearch(s) && s.rows.some(r => r.uStatus !== 'BT')).forEach(s => {
+      const hits = s.rows.filter(r => r.uStatus !== 'BT');
+      const getDev = (r) => {
+        const vals = [Number(r.ua), Number(r.ub), Number(r.uc)].filter(v => !isNaN(v) && v > 0);
+        if (!vals.length) return { diff: 0, text: r.uStatus };
+        const maxV = Math.max(...vals);
+        const minV = Math.min(...vals);
+        if (maxV >= 240) return { diff: maxV - 240, text: `Cao +${(maxV - 240).toFixed(1)}V` };
+        if (minV < 190) return { diff: 190 - minV, text: `Thấp -${(190 - minV).toFixed(1)}V` };
+        if (minV < 198) return { diff: 198 - minV, text: `Thấp -${(198 - minV).toFixed(1)}V` };
+        return { diff: 0, text: r.uStatus };
+      };
+      const mx = hits.reduce((a, b) => (getDev(b).diff > getDev(a).diff ? b : a), hits[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: getDev(mx).text });
+    });
+  } else {
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP';
+    lastColHeader = '% Tải trạm';
+    stations.filter(s => filterSearch(s) && s.rows.length > 0).forEach(s => {
+      const mx = s.rows.reduce((a, b) => (b.pctTaiTram > a.pctTaiTram ? b : a), s.rows[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: `${mx.pctTaiTram}%` });
+    });
   }
 
-  const reportDate = document.getElementById('report-date')?.value || '';
-  const bodyRows = Array.from(tbl.querySelectorAll('tbody tr'));
-  if (bodyRows.length === 0) {
-    alert('Không có dữ liệu trong bảng để xuất!');
+  if (exportRows.length === 0) {
+    alert('Không có trạm nào thỏa điều kiện trong bảng đang xem để xuất!');
     return;
   }
 
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const split3Phases = (str) => {
-    const nums = String(str || '').match(/-?\d+(\.\d+)?/g);
-    if (nums && nums.length >= 3) return [nums[0], nums[1], nums[2]];
-    const parts = String(str || '').split(/[\/|,-]+/).map(s => s.trim()).filter(Boolean);
-    return [parts[0] || '', parts[1] || '', parts[2] || ''];
-  };
-
   const formatTimeTwoLines = (rawTime) => {
     const t = String(rawTime || '').trim();
     const match = t.match(/^(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/);
@@ -750,56 +773,25 @@ function handleCSVUpload(e) {
     return esc(t);
   };
 
+  const reportDate = document.getElementById('report-date')?.value || (exportRows[0]?.mx?.time || '').split(' ')[0] || '';
+
   let tableRowsHtml = '';
-  bodyRows.forEach((tr, index) => {
-    const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.replace(/\n+/g, ' ').trim());
-    if (cells.length === 0) return;
-
-    const getVal = (idx, fallback = '') => (idx >= 0 && cells[idx] !== undefined ? cells[idx] : fallback);
-    const ma = getVal(idxMa, cells[1] || '');
-    const ten = getVal(idxTen, cells[2] || '');
-    const cs = getVal(idxCs, cells[3] || '');
-    const time = formatTimeTwoLines(getVal(idxTime, cells[4] || ''));
-
-    let ua = getVal(idxUa, ''), ub = getVal(idxUb, ''), uc = getVal(idxUc, '');
-    if (!ua && !ub && !uc) {
-      [ua, ub, uc] = split3Phases(getVal(idxU, ''));
-    }
-
-    let ia = getVal(idxIa, ''), ib = getVal(idxIb, ''), ic = getVal(idxIc, '');
-    if (!ia && !ib && !ic) {
-      [ia, ib, ic] = split3Phases(getVal(idxI, ''));
-    }
-
-    let chiSoCuoi = getVal(idxLast, cells[cells.length - 1] || '');
-
-    if (isVoltageTab) {
-      const uNums = [ua, ub, uc].map(Number).filter(n => !isNaN(n) && n > 100 && n < 350);
-      if (uNums.length > 0) {
-        const maxU = Math.max(...uNums);
-        const minU = Math.min(...uNums);
-        if (maxU > 240) {
-          chiSoCuoi = `Cao +${(maxU - 240).toFixed(1)}V`;
-        } else if (minU < 198) {
-          chiSoCuoi = `Thấp -${(198 - minU).toFixed(1)}V`;
-        }
-      }
-    }
-
+  exportRows.forEach((item, index) => {
+    const r = item.mx || {};
     tableRowsHtml += `
       <tr>
         <td style="text-align:center;">${index + 1}</td>
-        <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(ma)}</td>
-        <td style="text-align:left;white-space:nowrap;">${esc(ten)}</td>
-        <td style="text-align:right;">${esc(cs)}</td>
-        <td style="text-align:center;">${time}</td>
-        <td style="text-align:center;">${esc(ua)}</td>
-        <td style="text-align:center;">${esc(ub)}</td>
-        <td style="text-align:center;">${esc(uc)}</td>
-        <td style="text-align:center;">${esc(ia)}</td>
-        <td style="text-align:center;">${esc(ib)}</td>
-        <td style="text-align:center;">${esc(ic)}</td>
-        <td style="text-align:center;font-weight:bold;">${esc(chiSoCuoi)}</td>
+        <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(item.ma)}</td>
+        <td style="text-align:left;white-space:nowrap;">${esc(item.ten)}</td>
+        <td style="text-align:right;">${esc(item.cs)}</td>
+        <td style="text-align:center;">${formatTimeTwoLines(r.time)}</td>
+        <td style="text-align:center;">${esc(r.ua)}</td>
+        <td style="text-align:center;">${esc(r.ub)}</td>
+        <td style="text-align:center;">${esc(r.uc)}</td>
+        <td style="text-align:center;">${esc(r.ia)}</td>
+        <td style="text-align:center;">${esc(r.ib)}</td>
+        <td style="text-align:center;">${esc(r.ic)}</td>
+        <td style="text-align:center;font-weight:bold;">${esc(item.lastVal)}</td>
       </tr>`;
   });
 
@@ -845,7 +837,7 @@ function handleCSVUpload(e) {
   const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  const safeTab = (typeof currentTab !== 'undefined' ? currentTab : 'Du_Lieu').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeTab = (tab || 'Du_Lieu').replace(/[^a-zA-Z0-9_-]/g, '_');
   a.download = `Bao_Cao_${safeTab}.xls`;
   a.click();
 }
