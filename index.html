@@ -1780,33 +1780,65 @@ document.addEventListener('click', function(e) {
   }
 });
 function findVisibleDateInput() {
-  return Array.from(document.querySelectorAll('input[type="date"]'))
-    .find(el => el.offsetParent !== null) || document.getElementById('report-date');
+  const inputs = Array.from(document.querySelectorAll('input[type="date"]'));
+  return inputs.find(el => el.offsetWidth > 0 && el.offsetHeight > 0) || inputs[0] || document.getElementById('report-date');
 }
 
 function shiftReportDate(deltaDays) {
   const dateEl = findVisibleDateInput();
-  if (!dateEl) return;
+  let nextDateObj = null;
 
-  if (dateEl.tagName === 'INPUT' && dateEl.type === 'date') {
-    const base = dateEl.value ? new Date(dateEl.value + 'T00:00:00') : new Date();
-    base.setDate(base.getDate() + deltaDays);
-    const yyyy = base.getFullYear();
-    const mm = String(base.getMonth() + 1).padStart(2, '0');
-    const dd = String(base.getDate()).padStart(2, '0');
-    dateEl.value = `${yyyy}-${mm}-${dd}`;
-    dateEl.dispatchEvent(new Event('input', { bubbles: true }));
-    dateEl.dispatchEvent(new Event('change', { bubbles: true }));
-    return;
-  }
-
-  if (dateEl.tagName === 'SELECT' && dateEl.options.length > 0) {
-    const newIdx = dateEl.selectedIndex - deltaDays;
-    if (newIdx >= 0 && newIdx < dateEl.options.length) {
-      dateEl.selectedIndex = newIdx;
-      dateEl.dispatchEvent(new Event('change', { bubbles: true }));
+  // 1. Tính ngày mới dựa trên ngày hiện tại đang hiển thị
+  if (dateEl && dateEl.tagName === 'INPUT' && dateEl.value) {
+    nextDateObj = new Date(dateEl.value + 'T00:00:00');
+  } else {
+    // Đọc trực tiếp chữ DD/MM/YYYY đang hiện giữa 2 nút mũi tên nếu input bị ẩn
+    const btnGroup = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement;
+    const match = btnGroup?.innerText.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if (match) {
+      nextDateObj = new Date(`${match[3]}-${match[2]}-${match[1]}T00:00:00`);
+    } else {
+      nextDateObj = new Date();
     }
   }
+
+  nextDateObj.setDate(nextDateObj.getDate() + deltaDays);
+  const yyyy = nextDateObj.getFullYear();
+  const mm = String(nextDateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(nextDateObj.getDate()).padStart(2, '0');
+  const isoStr = `${yyyy}-${mm}-${dd}`;
+  const vnStr = `${dd}/${mm}/${yyyy}`;
+
+  // 2. Cập nhật đồng thời cả input[type="date"], select#report-date và thẻ hiển thị chữ bên cạnh
+  if (dateEl && dateEl.tagName === 'INPUT') {
+    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+    if (nativeSetter) nativeSetter.call(dateEl, isoStr);
+    else dateEl.value = isoStr;
+    dateEl.dispatchEvent(new Event('input', { bubbles: true }));
+    dateEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  const sel = document.getElementById('report-date');
+  if (sel && sel.tagName === 'SELECT') {
+    let opt = Array.from(sel.options).find(o => o.value === vnStr);
+    if (!opt) {
+      opt = new Option(vnStr, vnStr);
+      sel.add(opt);
+    }
+    sel.value = vnStr;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 3. Cập nhật nhãn chữ hiển thị ngày (nếu có lớp phủ giao diện) và tính lại toàn bộ bảng
+  const btnGroup = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement;
+  if (btnGroup) {
+    btnGroup.querySelectorAll('span, div').forEach(el => {
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(el.textContent.trim())) {
+        el.textContent = vnStr;
+      }
+    });
+  }
+  if (typeof recomputeAll === 'function') recomputeAll();
 }
 
 document.addEventListener('change', function(e) {
