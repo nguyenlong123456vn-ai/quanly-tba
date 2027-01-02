@@ -1679,16 +1679,19 @@ window.deleteSavedDate = async function(dateStr) {
 
       let streak = s.ovStreak;
       let gt40 = s.gt40;
-      if ((streak === undefined || gt40 === undefined) && rawDayMap && rawDayMap[s.ma]) {
+ 
+           if ((streak === undefined || gt40 === undefined) && rawDayMap && rawDayMap[s.ma]) {
         const rows = rawDayMap[s.ma];
         streak = typeof getMaxConsecutiveOverloadPeriods === 'function' ? getMaxConsecutiveOverloadPeriods(rows) : 0;
         gt40 = rows.filter(r => r.pctTaiTram > 40).length;
+        s.ovStreak = streak;
+        s.gt40 = gt40;
       }
       if ((streak || 0) >= 4) a.ov2hDates.push(d);
       a.gt40Total += (gt40 !== undefined ? gt40 : (s.maxT > 40 ? 999 : 0));
     });
   }
-
+  try { localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(arc)); } catch (e) {}
   const parseDmy = (str) => {
     const [dd, mm, yy] = str.split('/').map(Number);
     return Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
@@ -1882,7 +1885,13 @@ const unList = d.list.filter(x => x.days >= 2 && x.gt40Total <= 2 && x.maxT > 0 
     [['tab-month', '📊 Tổng hợp tháng'], ['tab-compare', '📈 So sánh cùng kỳ'], ['tab-swap', '🔄 Đề xuất hoán chuyển']].forEach(([id, label]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'btn-' + id; b.className = 'tab-btn'; b.textContent = label;
-      b.onclick = async function() { if (typeof switchTab === 'function') switchTab(id, this); await renderExtendedTab(id); };
+b.onclick = async function() {
+  if (typeof switchTab === 'function') switchTab(id, this);
+  const wrap = document.getElementById('table-container') || document.getElementById('table-wrap') || document.querySelector('.table-responsive');
+  if (wrap) wrap.innerHTML = '<div style="padding:24px;text-align:center;color:#0284c7;font-weight:600;">⏳ Đang tổng hợp và phân tích dữ liệu tháng...</div>';
+  await renderExtendedTab(id);
+};
+
 
       tabBar.appendChild(b);
     });
