@@ -1748,9 +1748,12 @@ window.deleteSavedDate = async function(dateStr) {
           const cells = [
             String(i + 1),
             p.ov.ma + ' — ' + p.ov.ten,
-            p.ov.cs + ' kVA (' + p.ov.pha + 'P) | Max: ' + p.ov.maxT + '% (' + p.ov.ovTD + ' ngày)',
+  p.ov.cs + ' kVA | Max: ' + p.ov.maxT + '% (' + p.ov.ovTD + ' ngày)',
+
+
             p.mt ? (p.mt.ma + ' — ' + p.mt.ten) : 'Chưa có trạm non tải cùng pha phù hợp — Đề xuất nâng CS từ kho',
-            p.mt ? (p.mt.cs + ' kVA (' + p.mt.pha + 'P) | Max: ' + p.mt.maxT + '%') : '-',
+    p.mt ? (p.mt.cs + ' kVA | Max: ' + p.mt.maxT + '%') : '-',
+
             p.mt ? ('Trạm 1: ' + p.ov.maxT + '% → ' + p.p1 + '% | Trạm 2: ' + p.mt.maxT + '% → ' + p.p2 + '%') : 'Cần cấp mới MBA lớn hơn'
           ];
           cells.forEach((txt, idx) => {
