@@ -2166,13 +2166,158 @@ function handleHeaderStationSearch(keyword) {
   const dropdown = document.getElementById('header-search-dropdown');
   if (!dropdown) return;
 
-  const q = String(keyword || '').trim().toLowerCase();
+  const qRaw = String(keyword || '').trim();
+  const q = qRaw.toLowerCase();
   if (!q) {
     dropdown.style.display = 'none';
     dropdown.innerHTML = '';
     return;
   }
 
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase();
+  const qn = norm(q);
+
+  // Nhận diện ý định truy vấn thống kê thông minh
+  let metric = null;
+  if (qn.includes('qua tai pha')) metric = 'ovP';
+  else if (qn.includes('qua tai')) metric = 'ovT';
+  else if (qn.includes('lech pha')) metric = 'unb';
+  else if (qn.includes('dien ap') || qn.includes('qua ap') || qn.includes('thap ap')) metric = 'vlt';
+  else if (qn.includes('non tai') || qn.includes('thap tai')) metric = 'low';
+
+  let period = 'day';
+  if (qn.includes('thang')) period = 'month';
+  else if (qn.includes('tuan') || qn.includes('7 ngay')) period = 'week';
+
+  const targetDate = document.getElementById('report-date')?.value || document.getElementById('date-select')?.value || '';
+
+  // Nếu người dùng hỏi theo chỉ số (quá tải, lệch pha, non tải, điện áp...)
+  if (metric) {
+    const parseDmy = str => {
+      const [dd, mm, yy] = String(str || '').split('/').map(Number);
+      return (!dd || !mm || !yy) ? 0 : Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
+    };
+    const targetNum = parseDmy(targetDate);
+    const targetMonth = targetDate.slice(3);
+
+    let ranked = [];
+    let periodLabel = `ngày ${targetDate}`;
+
+    if (period === 'day') {
+      const allRows = (typeof rawRows !== 'undefined' && Array.isArray(rawRows) ? rawRows : (window.rawRows || []));
+      const dayRows = targetDate ? allRows.filter(r => String(r.time || '').startsWith(targetDate)) : allRows;
+      if (!dayRows.length) {
+        dropdown.style.display = 'block';
+        dropdown.innerHTML = '<div style="padding:12px;font-size:13px;color:#64748b;">Chưa có dữ liệu ngày đang chọn. Vui lòng nạp file MDAS trước!</div>';
+        return;
+      }
+      const unballim = Number(document.getElementById('unbalance-limit')?.value || 30);
+      const map = new Map();
+      dayRows.forEach(r => {
+        const ma = String(r.ma || '');
+        if (!ma) return;
+        if (!map.has(ma)) map.set(ma, { ma, ten: r.ten || '', cs: r.cs || '', ovT: 0, ovP: 0, unb: 0, vlt: 0, maxT: 0, maxP: 0, maxL: 0, maxU: 0, minU: 999 });
+        const s = map.get(ma);
+        const t = Number(r.pctTaiTram) || 0, p = Number(r.pctTaiPha) || 0, l = Number(r.pctLechPha) || 0, u = Number(r.uMax) || 0, um = Number(r.uMin) || 999;
+        if (t >= 100) s.ovT++;
+        if (p >= 100) s.ovP++;
+        if (l > unballim) s.unb++;
+        if (r.uStatus && r.uStatus !== 'BT') s.vlt++;
+        if (t > s.maxT) s.maxT = t;
+        if (p > s.maxP) s.maxP = p;
+        if (l > s.maxL) s.maxL = l;
+        if (u > s.maxU) s.maxU = u;
+        if (um > 0 && um < s.minU) s.minU = um;
+      });
+      ranked = Array.from(map.values()).map(s => ({
+        ma: s.ma, ten: s.ten, cs: s.cs,
+        daysCount: 1,
+        hits: metric === 'ovT' ? s.ovT : metric === 'ovP' ? s.ovP : metric === 'unb' ? s.unb : metric === 'vlt' ? s.vlt : 0,
+        val: metric === 'ovT' ? s.maxT : metric === 'ovP' ? s.maxP : metric === 'unb' ? s.maxL : metric === 'vlt' ? s.maxU : s.maxT
+      }));
+    } else {
+      let arc = {};
+      try { arc = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}'); } catch (e) {}
+      const days = Object.keys(arc).filter(d => {
+        if (period === 'month') return targetMonth ? d.endsWith('/' + targetMonth) : true;
+        const dn = parseDmy(d);
+        return targetNum ? (dn <= targetNum && dn >= targetNum - 6) : true;
+      });
+      periodLabel = period === 'month' ? `tháng ${targetMonth} (${days.length} ngày lưu)` : `7 ngày gần nhất (${days.length} ngày lưu)`;
+
+      if (!days.length) {
+        dropdown.style.display = 'block';
+        dropdown.innerHTML = `<div style="padding:12px;font-size:13px;color:#64748b;">Chưa có dữ liệu lưu trữ cho ${periodLabel}.</div>`;
+        return;
+      }
+
+      const agg = new Map();
+      days.forEach(d => {
+        (arc[d] || []).forEach(s => {
+          if (!agg.has(s.ma)) agg.set(s.ma, { ma: s.ma, ten: s.ten || '', cs: s.cs || '', days: 0, ovTD: 0, ovTH: 0, maxT: 0, ovPD: 0, ovPH: 0, maxP: 0, unbD: 0, unbH: 0, maxL: 0, vD: 0, maxU: 0 });
+          const a = agg.get(s.ma);
+          a.days++;
+          if ((s.maxT || 0) > a.maxT) a.maxT = s.maxT;
+          if ((s.maxP || 0) > a.maxP) a.maxP = s.maxP;
+          if ((s.maxL || 0) > a.maxL) a.maxL = s.maxL;
+          if ((s.maxU || 0) > a.maxU) a.maxU = s.maxU;
+          if ((s.ovT || 0) > 0) { a.ovTD++; a.ovTH += s.ovT; }
+          if ((s.ovP || 0) > 0) { a.ovPD++; a.ovPH += s.ovP; }
+          if ((s.unb || 0) > 0) { a.unbD++; a.unbH += s.unb; }
+          if ((s.uH || 0) > 0 || (s.uL || 0) > 0) a.vD++;
+        });
+      });
+
+      ranked = Array.from(agg.values()).map(a => ({
+        ma: a.ma, ten: a.ten, cs: a.cs,
+        daysCount: a.days,
+        viPhamDays: metric === 'ovT' ? a.ovTD : metric === 'ovP' ? a.ovPD : metric === 'unb' ? a.unbD : metric === 'vlt' ? a.vD : 0,
+        hits: metric === 'ovT' ? a.ovTH : metric === 'ovP' ? a.ovPH : metric === 'unb' ? a.unbH : metric === 'vlt' ? a.vD : 0,
+        val: metric === 'ovT' ? a.maxT : metric === 'ovP' ? a.maxP : metric === 'unb' ? a.maxL : metric === 'vlt' ? a.maxU : a.maxT
+      }));
+    }
+
+    if (metric === 'low') {
+      ranked = ranked.filter(x => x.val > 0 && (period === 'day' || x.daysCount >= 2)).sort((a, b) => a.val - b.val);
+    } else {
+      ranked = ranked.filter(x => x.hits > 0 || (x.viPhamDays || 0) > 0 || x.val > 0)
+        .sort((a, b) => (b.viPhamDays || 0) - (a.viPhamDays || 0) || b.hits - a.hits || b.val - a.val);
+    }
+
+    const top10 = ranked.slice(0, 10);
+    const titleMap = { ovT: 'Quá tải MBA nhiều nhất', ovP: 'Quá tải pha nhiều nhất', unb: 'Lệch pha nhiều nhất', vlt: 'Vi phạm điện áp nhiều nhất', low: 'Non tải nhất (% tải Max thấp nhất)' };
+
+    dropdown.style.display = 'block';
+    if (!top10.length) {
+      dropdown.innerHTML = `<div style="padding:12px;font-size:13px;color:#64748b;">Không có trạm nào thuộc nhóm <b>${titleMap[metric]}</b> trong ${periodLabel}.</div>`;
+      return;
+    }
+
+    const headerHtml = `<div style="padding:8px 12px;background:#f0f9ff;border-bottom:1px solid #bae6fd;font-size:12px;font-weight:700;color:#0369a1;">📊 Top ${top10.length} trạm ${titleMap[metric]} — ${periodLabel}</div>`;
+    const listHtml = top10.map((s, idx) => {
+      let infoBadge = '';
+      if (metric === 'low') {
+        infoBadge = `<span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-weight:600;">Tải Max: ${s.val}%${period !== 'day' ? ` (${s.daysCount} ngày)` : ''}</span>`;
+      } else {
+        const unitLabel = metric === 'vlt' ? 'V' : '%';
+        const timeText = period === 'day' ? `${s.hits} kỳ` : `${s.viPhamDays} ngày (${s.hits} kỳ)`;
+        infoBadge = `<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:600;">Vi phạm: ${timeText} | Max: ${s.val}${unitLabel}</span>`;
+      }
+      return `
+        <div onclick="selectSearchedStation('${s.ma}')" style="padding:9px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
+          <div style="font-weight:700;font-size:13px;color:#0f172a;">#${idx + 1}. ${s.ten || 'Chưa có tên'} <span style="font-weight:400;color:#64748b;font-size:12px;">(${s.cs || '-'})</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11.5px;">
+            <span style="color:#475569;">Mã ĐD: <b>${s.ma}</b></span>
+            ${infoBadge}
+          </div>
+        </div>`;
+    }).join('');
+
+    dropdown.innerHTML = headerHtml + listHtml;
+    return;
+  }
+
+  // Giữ nguyên tìm kiếm theo tên trạm hoặc mã trạm mặc định
   const allRows = (typeof rawRows !== 'undefined' && Array.isArray(rawRows) ? rawRows : (window.rawRows || []));
   if (allRows.length === 0) {
     dropdown.style.display = 'block';
@@ -2180,10 +2325,8 @@ function handleHeaderStationSearch(keyword) {
     return;
   }
 
-  const targetDate = document.getElementById('report-date')?.value || document.getElementById('date-select')?.value || '';
   const dayRows = targetDate ? allRows.filter(r => String(r.time || '').startsWith(targetDate)) : allRows;
-   const unbalLim = Number(document.getElementById('unbalance-limit')?.value || 30);
-
+  const unballim = Number(document.getElementById('unbalance-limit')?.value || 30);
 
   const stMap = new Map();
   dayRows.forEach(r => {
@@ -2213,18 +2356,19 @@ function handleHeaderStationSearch(keyword) {
     if (maxTai >= 100) badges.push(`<span style="background:#fee2e2;color:#b91c1c;padding:2px 6px;border-radius:4px;font-weight:600;">Quá tải ${maxTai}%</span>`);
     else if (maxTai >= 80) badges.push(`<span style="background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:4px;font-weight:600;">Tải cao ${maxTai}%</span>`);
     if (maxTaiPha >= 100 && maxTai < 100) badges.push(`<span style="background:#ffedd5;color:#c2410c;padding:2px 6px;border-radius:4px;font-weight:600;">Quá tải pha ${maxTaiPha}%</span>`);
-    if (maxLech >= unbalLim) badges.push(`<span style="background:#f3e8ff;color:#7e22ce;padding:2px 6px;border-radius:4px;font-weight:600;">Lệch pha ${maxLech}%</span>`);
+    if (maxLech > unballim) badges.push(`<span style="background:#f3e8ff;color:#7e22ce;padding:2px 6px;border-radius:4px;font-weight:600;">Lệch pha ${maxLech}%</span>`);
     if (hasVoltErr) badges.push(`<span style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;font-weight:600;">Vi phạm điện áp</span>`);
     if (badges.length === 0) badges.push(`<span style="background:#dcfce7;color:#15803d;padding:2px 6px;border-radius:4px;font-weight:600;">Bình thường (Max ${maxTai}%)</span>`);
 
     return `
-      <div onclick="selectSearchedStation('${s.ma}')" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
-        <div style="font-weight:700;font-size:13px;color:#0f172a;">${s.ten || 'Chưa có tên'} <span style="font-weight:400;color:#64748b;font-size:12px;">(${s.cs || '?'} kVA)</span></div>
-        <div style="font-size:11.5px;color:#475569;margin:2px 0 5px;">Mã ĐĐ: <b>${s.ma}</b></div>
+      <div onclick="selectSearchedStation('${s.ma}')" style="padding:10px 12px;border-bottom:1px solid #f1f5f9;cursor:pointer;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
+        <div style="font-weight:700;font-size:13px;color:#0f172a;">${s.ten || 'Chưa có tên'} <span style="font-weight:400;color:#64748b;font-size:12px;">(${s.cs || '-'})</span></div>
+        <div style="font-size:11.5px;color:#475569;margin:2px 0 5px;">Mã ĐD: <b>${s.ma}</b></div>
         <div style="display:flex;flex-wrap:wrap;gap:4px;font-size:11px;">${badges.join('')}</div>
       </div>`;
   }).join('');
 }
+
 
 function selectSearchedStation(ma) {
   const dropdown = document.getElementById('header-search-dropdown');
