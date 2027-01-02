@@ -2013,12 +2013,16 @@ window.changeUnitName = function() {
 window.backupTbaArchive = function() {
   const menu = document.getElementById('unit-dropdown-menu');
   if (menu) menu.style.display = 'none';
-  const data = localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}';
-  const blob = new Blob([data], { type: 'application/json;charset=utf-8;' });
+  const fullBackup = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k) fullBackup[k] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   const today = new Date().toISOString().slice(0, 10);
-  a.download = `Sao_Luu_Du_Lieu_TBA_${today}.json`;
+  a.download = `Sao_Luu_Toan_Bo_TBA_${today}.json`;
   a.click();
 };
 
@@ -2030,10 +2034,20 @@ window.restoreTbaArchive = function(event) {
     try {
       const parsed = JSON.parse(e.target.result);
       if (typeof parsed === 'object' && parsed !== null) {
-        const existing = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
-        const merged = { ...existing, ...parsed };
-        localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(merged));
-        alert('Khôi phục dữ liệu thành công! Trang sẽ tự động tải lại.');
+        // Hỗ trợ cả file sao lưu cũ (chỉ chứa ngày) lẫn file sao lưu toàn bộ mới
+        const keys = Object.keys(parsed);
+        const isOldFormat = keys.length > 0 && keys.every(k => /^\d{2}\/\d{2}\/\d{4}$/.test(k));
+        if (isOldFormat) {
+          const existing = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
+          localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify({ ...existing, ...parsed }));
+        } else {
+          keys.forEach(k => {
+            if (typeof parsed[k] === 'string') {
+              localStorage.setItem(k, parsed[k]);
+            }
+          });
+        }
+        alert('Khôi phục toàn bộ dữ liệu thành công! Trang sẽ tự động tải lại.');
         location.reload();
       } else {
         alert('Tệp sao lưu không hợp lệ!');
@@ -2045,6 +2059,7 @@ window.restoreTbaArchive = function(event) {
   reader.readAsText(file);
   event.target.value = '';
 };
+
 
 window.handleUserLogout = function() {
   const menu = document.getElementById('unit-dropdown-menu');
