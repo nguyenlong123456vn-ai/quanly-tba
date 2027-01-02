@@ -788,6 +788,13 @@ function exportCurrentCSV() {
       const mx = hits.reduce((a, b) => (getDev(b).diff > getDev(a).diff ? b : a), hits[0]);
       exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx, lastVal: getDev(mx).text });
     });
+  } else if (tab === 'tab-max-load') {
+    title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP';
+    stations.filter(s => filterSearch(s) && s.rows.length > 0).forEach(s => {
+      const mxT = s.rows.reduce((a, b) => (b.pctTaiTram > a.pctTaiTram ? b : a), s.rows[0]);
+      const mxP = s.rows.reduce((a, b) => (b.pctTaiPha > a.pctTaiPha ? b : a), s.rows[0]);
+      exportRows.push({ ma: s.ma, ten: s.ten, cs: s.cs, mx: mxT, mxP: mxP });
+    });
   } else {
     title = 'BÁO CÁO DỮ LIỆU VẬN HÀNH TRẠM BIẾN ÁP';
     lastColHeader = '% Tải trạm';
@@ -805,34 +812,113 @@ function exportCurrentCSV() {
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const formatTimeTwoLines = (rawTime) => {
     const t = String(rawTime || '').trim();
-    const match = t.match(/^(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/);
+    const match = t.match(/^(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s*\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?$/);
     if (match) {
       return `${esc(match[1])}<br style="mso-data-placement:same-cell;">(${esc(match[2])})`;
     }
     return esc(t);
   };
+  const formatOnlyDate = (rawTime) => {
+    const t = String(rawTime || '').trim();
+    const match = t.match(/^(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/);
+    return match ? esc(match[1]) : esc(t.split(' ')[0] || '');
+  };
+  const formatHourParen = (rObj) => {
+    if (!rObj) return '';
+    const tp = String(rObj.timePart || '').trim();
+    if (tp) return `(${esc(tp.replace(/[()]/g, ''))})`;
+    const t = String(rObj.time || '').trim();
+    const match = t.match(/(\d{1,2}:\d{2})/);
+    return match ? `(${esc(match[1])})` : '';
+  };
 
   const reportDate = document.getElementById('report-date')?.value || (exportRows[0]?.mx?.time || '').split(' ')[0] || '';
+  const isMaxLoad = (tab === 'tab-max-load');
 
   let tableRowsHtml = '';
   exportRows.forEach((item, index) => {
     const r = item.mx || {};
-    tableRowsHtml += `
-      <tr>
-        <td style="text-align:center;">${index + 1}</td>
-        <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(item.ma)}</td>
-        <td style="text-align:left;white-space:nowrap;">${esc(item.ten)}</td>
-        <td style="text-align:right;">${esc(item.cs)}</td>
-        <td style="text-align:center;">${formatTimeTwoLines(r.time)}</td>
-        <td style="text-align:center;">${esc(r.ua)}</td>
-        <td style="text-align:center;">${esc(r.ub)}</td>
-        <td style="text-align:center;">${esc(r.uc)}</td>
-        <td style="text-align:center;">${esc(r.ia)}</td>
-        <td style="text-align:center;">${esc(r.ib)}</td>
-        <td style="text-align:center;">${esc(r.ic)}</td>
-        <td style="text-align:center;font-weight:bold;">${esc(item.lastVal)}</td>
-      </tr>`;
+    if (isMaxLoad) {
+      const rp = item.mxP || r;
+      const dateOnly = formatOnlyDate(r.time) || esc(reportDate);
+      tableRowsHtml += `
+        <tr>
+          <td style="text-align:center;">${index + 1}</td>
+          <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(item.ma)}</td>
+          <td style="text-align:left;white-space:nowrap;">${esc(item.ten)}</td>
+          <td style="text-align:center;">${esc(item.cs)}</td>
+          <td style="text-align:center;">${dateOnly}</td>
+          <td style="text-align:center;">${esc(r.ua)}</td>
+          <td style="text-align:center;">${esc(r.ub)}</td>
+          <td style="text-align:center;">${esc(r.uc)}</td>
+          <td style="text-align:center;">${esc(r.ia)}</td>
+          <td style="text-align:center;">${esc(r.ib)}</td>
+          <td style="text-align:center;">${esc(r.ic)}</td>
+          <td style="text-align:center;font-weight:bold;">${esc(r.pctTaiTram)}%</td>
+          <td style="text-align:center;">${formatHourParen(r)}</td>
+          <td style="text-align:center;font-weight:bold;">${esc(rp.pctTaiPha)}%</td>
+          <td style="text-align:center;">${formatHourParen(rp)}</td>
+        </tr>`;
+    } else {
+      tableRowsHtml += `
+        <tr>
+          <td style="text-align:center;">${index + 1}</td>
+          <td style="mso-number-format:'\\@';text-align:left;white-space:nowrap;">${esc(item.ma)}</td>
+          <td style="text-align:left;white-space:nowrap;">${esc(item.ten)}</td>
+          <td style="text-align:right;">${esc(item.cs)}</td>
+          <td style="text-align:center;">${formatTimeTwoLines(r.time)}</td>
+          <td style="text-align:center;">${esc(r.ua)}</td>
+          <td style="text-align:center;">${esc(r.ub)}</td>
+          <td style="text-align:center;">${esc(r.uc)}</td>
+          <td style="text-align:center;">${esc(r.ia)}</td>
+          <td style="text-align:center;">${esc(r.ib)}</td>
+          <td style="text-align:center;">${esc(r.ic)}</td>
+          <td style="text-align:center;font-weight:bold;">${esc(item.lastVal)}</td>
+        </tr>`;
+    }
   });
+
+  const totalCols = isMaxLoad ? 15 : 12;
+  const headerRowsHtml = isMaxLoad ? `
+      <tr>
+        <th rowspan="2" style="width:42px;">STT</th>
+        <th rowspan="2" style="width:155px;">Mã điểm đo</th>
+        <th rowspan="2" style="width:230px;">Tên trạm</th>
+        <th rowspan="2" style="width:75px;">Công suất</th>
+        <th rowspan="2" style="width:95px;">Thời gian</th>
+        <th colspan="3">Điện áp (V)</th>
+        <th colspan="3">Dòng điện (A)</th>
+        <th rowspan="2" style="width:95px;">% Tải trạm Max</th>
+        <th rowspan="2" style="width:95px;">Giờ tải trạm Max</th>
+        <th rowspan="2" style="width:95px;">% Tải pha Max</th>
+        <th rowspan="2" style="width:95px;">Giờ tải pha Max</th>
+      </tr>
+      <tr>
+        <th style="width:65px;">A</th>
+        <th style="width:65px;">B</th>
+        <th style="width:65px;">C</th>
+        <th style="width:65px;">A</th>
+        <th style="width:65px;">B</th>
+        <th style="width:65px;">C</th>
+      </tr>` : `
+      <tr>
+        <th rowspan="2" style="width:42px;">STT</th>
+        <th rowspan="2" style="width:155px;">Mã điểm đo</th>
+        <th rowspan="2" style="width:230px;">Tên trạm</th>
+        <th rowspan="2" style="width:75px;">Công suất</th>
+        <th rowspan="2" style="width:115px;">Thời gian</th>
+        <th colspan="3">Điện áp (V)</th>
+        <th colspan="3">Dòng điện (A)</th>
+        <th rowspan="2" style="width:105px;">${esc(lastColHeader)}</th>
+      </tr>
+      <tr>
+        <th style="width:65px;">A</th>
+        <th style="width:65px;">B</th>
+        <th style="width:65px;">C</th>
+        <th style="width:65px;">A</th>
+        <th style="width:65px;">B</th>
+        <th style="width:65px;">C</th>
+      </tr>`;
 
   const excelHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">
@@ -848,26 +934,9 @@ function exportCurrentCSV() {
     </head>
     <body>
       <table>
-        <tr><td colspan="12" class="title">${esc(title)}</td></tr>
-        ${reportDate ? `<tr><td colspan="12" class="sub">Ngày báo cáo: ${esc(reportDate)}</td></tr>` : ''}
-        <tr>
-          <th rowspan="2" style="width:42px;">STT</th>
-          <th rowspan="2" style="width:155px;">Mã điểm đo</th>
-          <th rowspan="2" style="width:230px;">Tên trạm</th>
-          <th rowspan="2" style="width:75px;">Công suất</th>
-          <th rowspan="2" style="width:115px;">Thời gian</th>
-          <th colspan="3">Điện áp (V)</th>
-          <th colspan="3">Dòng điện (A)</th>
-          <th rowspan="2" style="width:105px;">${esc(lastColHeader)}</th>
-        </tr>
-        <tr>
-          <th style="width:65px;">A</th>
-          <th style="width:65px;">B</th>
-          <th style="width:65px;">C</th>
-          <th style="width:65px;">A</th>
-          <th style="width:65px;">B</th>
-          <th style="width:65px;">C</th>
-        </tr>
+        <tr><td colspan="${totalCols}" class="title">${esc(title)}</td></tr>
+        ${reportDate ? `<tr><td colspan="${totalCols}" class="sub">Ngày báo cáo: ${esc(reportDate)}</td></tr>` : ''}
+        ${headerRowsHtml}
         ${tableRowsHtml}
       </table>
     </body>
