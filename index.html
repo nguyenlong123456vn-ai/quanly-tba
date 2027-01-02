@@ -119,7 +119,22 @@
         <input type="text" id="header-station-search" oninput="handleHeaderStationSearch(this.value)" onfocus="handleHeaderStationSearch(this.value)" placeholder="🔍 Nhập tên trạm hoặc mã trạm..." autocomplete="off" style="width:270px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.35);background:rgba(255,255,255,0.95);color:#0f172a;font-size:13px;outline:none;box-shadow:0 2px 4px rgba(0,0,0,0.12);" />
         <div id="header-search-dropdown" style="display:none;position:absolute;top:115%;right:0;width:430px;max-height:380px;overflow-y:auto;background:#ffffff;color:#1e293b;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.25);border:1px solid #cbd5e1;z-index:9999;text-align:left;"></div>
       </div>
-      <span style="background:rgba(0,0,0,0.3);padding:5px 10px;border-radius:6px;font-size:12px;white-space:nowrap;">👤 Đơn vị: <b>Tổ Kỹ thuật</b></span>
+               <div id="unit-menu-wrapper" style="position:relative;display:inline-block;">
+              <button type="button" id="unit-menu-btn" onclick="toggleUnitMenu(event)" style="background:rgba(0,0,0,0.3);color:#ffffff;border:1px solid rgba(255,255,255,0.18);padding:5px 10px;border-radius:6px;font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                <span>👤 Đơn vị: <b id="unit-name-label">Tổ Kỹ thuật</b></span>
+                <span style="font-size:10px;opacity:0.85;">▼</span>
+              </button>
+              <div id="unit-dropdown-menu" style="display:none;position:absolute;top:118%;right:0;min-width:215px;background:#ffffff;color:#1e293b;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.2);border:1px solid #e2e8f0;z-index:9999;overflow:hidden;font-size:13px;">
+                <div style="padding:8px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Tùy chỉnh & Hệ thống</div>
+                <button type="button" onclick="changeUnitName()" style="width:100%;text-align:left;padding:9px 14px;border:none;background:transparent;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">✏️ Đổi tên đơn vị</button>
+                <button type="button" onclick="backupTbaArchive()" style="width:100%;text-align:left;padding:9px 14px;border:none;background:transparent;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">💾 Sao lưu dữ liệu (.json)</button>
+                <button type="button" onclick="document.getElementById('restore-archive-input').click()" style="width:100%;text-align:left;padding:9px 14px;border:none;background:transparent;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:8px;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">📂 Khôi phục dữ liệu</button>
+                <input type="file" id="restore-archive-input" accept=".json" style="display:none;" onchange="restoreTbaArchive(event)">
+                <div style="height:1px;background:#e2e8f0;margin:2px 0;"></div>
+                <button type="button" onclick="handleUserLogout()" style="width:100%;text-align:left;padding:9px 14px;border:none;background:transparent;color:#dc2626;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;" onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='transparent'">🚪 Đăng xuất</button>
+              </div>
+            </div>
+
     </div>
     </div>
   </header>
@@ -1964,6 +1979,85 @@ window.shiftReportDate = function(deltaDays) {
   }, 500);
 })();
 
+window.toggleUnitMenu = function(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById('unit-dropdown-menu');
+  if (!menu) return;
+  menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+};
+
+document.addEventListener('click', function(e) {
+  const wrapper = document.getElementById('unit-menu-wrapper');
+  const menu = document.getElementById('unit-dropdown-menu');
+  if (wrapper && menu && !wrapper.contains(e.target)) {
+    menu.style.display = 'none';
+  }
+});
+
+window.changeUnitName = function() {
+  const menu = document.getElementById('unit-dropdown-menu');
+  if (menu) menu.style.display = 'none';
+  const label = document.getElementById('unit-name-label');
+  const currentName = label ? label.textContent.trim() : 'Tổ Kỹ thuật';
+  const newName = prompt('Nhập tên đơn vị mới:', currentName);
+  if (newName && newName.trim()) {
+    const cleanName = newName.trim();
+    if (label) label.textContent = cleanName;
+    localStorage.setItem('tba_unit_name_v1', cleanName);
+  }
+};
+
+window.backupTbaArchive = function() {
+  const menu = document.getElementById('unit-dropdown-menu');
+  if (menu) menu.style.display = 'none';
+  const data = localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}';
+  const blob = new Blob([data], { type: 'application/json;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const today = new Date().toISOString().slice(0, 10);
+  a.download = `Sao_Luu_Du_Lieu_TBA_${today}.json`;
+  a.click();
+};
+
+window.restoreTbaArchive = function(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (typeof parsed === 'object' && parsed !== null) {
+        const existing = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
+        const merged = { ...existing, ...parsed };
+        localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(merged));
+        alert('Khôi phục dữ liệu thành công! Trang sẽ tự động tải lại.');
+        location.reload();
+      } else {
+        alert('Tệp sao lưu không hợp lệ!');
+      }
+    } catch (err) {
+      alert('Lỗi đọc tệp sao lưu JSON!');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+};
+
+window.handleUserLogout = function() {
+  const menu = document.getElementById('unit-dropdown-menu');
+  if (menu) menu.style.display = 'none';
+  if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi hệ thống? (Dữ liệu đã lưu trên máy vẫn được giữ nguyên)')) {
+    sessionStorage.clear();
+    localStorage.removeItem('tba_logged_in_user');
+    location.reload();
+  }
+};
+
+(function loadSavedUnitName() {
+  const saved = localStorage.getItem('tba_unit_name_v1');
+  const label = document.getElementById('unit-name-label');
+  if (saved && label) label.textContent = saved;
+})();
 </script>
 
 </body>
