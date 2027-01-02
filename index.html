@@ -1739,7 +1739,8 @@ window.deleteSavedDate = async function(dateStr) {
     if (tabId === 'tab-month') {
       const m = months.includes(window._mSel) ? window._mSel : months[0];
       const cat = window._mCat || 'ovT';
-    const d = sumMonth(m);
+const d = await sumMonth(m);
+
 
       const arr = (cat === 'ovT' ? d.ovT : cat === 'ovP' ? d.ovP : cat === 'unb' ? d.unb : d.vlt)
         .filter(x => !q || x.ma.toLowerCase().includes(q) || x.ten.toLowerCase().includes(q));
@@ -1881,7 +1882,8 @@ const unList = d.list.filter(x => x.days >= 2 && x.gt40Total <= 2 && x.maxT > 0 
     [['tab-month', '📊 Tổng hợp tháng'], ['tab-compare', '📈 So sánh cùng kỳ'], ['tab-swap', '🔄 Đề xuất hoán chuyển']].forEach(([id, label]) => {
       const b = document.createElement('button');
       b.type = 'button'; b.id = 'btn-' + id; b.className = 'tab-btn'; b.textContent = label;
-      b.onclick = function() { if (typeof switchTab === 'function') switchTab(id, this); renderExtendedTab(id); };
+      b.onclick = async function() { if (typeof switchTab === 'function') switchTab(id, this); await renderExtendedTab(id); };
+
       tabBar.appendChild(b);
     });
   }
