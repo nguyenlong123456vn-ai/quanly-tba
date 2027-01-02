@@ -551,6 +551,9 @@ function getMaxConsecutiveOverloadPeriods(rows, filterFn) {
     }).join('') || '<tr><td colspan="9">Không có trạm quá tải pha trong ngày đã chọn</td></tr>'}</tbody></table>`;
   }
   else if (currentTab === 'tab-unbal') {
+    
+  const unballim = Number(document.getElementById('unbalance-limit')?.value || 30);
+
     const list = stations.filter(s => s.rows.some(r => r.pctLechPha >= unballim));
     wrap.innerHTML = `<table><thead><tr>
       <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Số lần<br>lệch pha</th>
