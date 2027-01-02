@@ -406,6 +406,29 @@
 
       recomputeAll();
     }
+function getMaxConsecutiveOverloadPeriods(rows) {
+  const mins = [...new Set(
+    rows
+      .filter(r => r.pctTaiTram >= 100 && r.timePart)
+      .map(r => {
+        const [h, m] = r.timePart.trim().split(':').map(Number);
+        return h * 60 + m;
+      })
+      .filter(v => !isNaN(v))
+  )].sort((a, b) => a - b);
+
+  if (mins.length === 0) return 0;
+  let maxStreak = 1, curStreak = 1;
+  for (let i = 1; i < mins.length; i++) {
+    if (mins[i] - mins[i - 1] === 30) {
+      curStreak++;
+      if (curStreak > maxStreak) maxStreak = curStreak;
+    } else {
+      curStreak = 1;
+    }
+  }
+  return maxStreak;
+}
 
     function recomputeAll() {
   const visibleBoxDate = document.querySelector('button[onclick*="shiftReportDate"]')?.parentElement?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '';
@@ -425,7 +448,8 @@
 
       const stations = Object.values(byStation);
       const ovList = stations.filter(s => s.rows.some(r => r.pctTaiTram >= 100));
-      const ov2h = ovList.filter(s => s.rows.filter(r => r.pctTaiTram >= 100).length >= 4);
+    const ov2h = ovList.filter(s => getMaxConsecutiveOverloadPeriods(s.rows) >= 4);
+
       const ovPhaseList = stations.filter(s => s.rows.some(r => r.pctTaiPha >= 100));
       const unbalList = stations.filter(s => s.rows.some(r => r.pctLechPha >= unbalLim));
       const voltList = stations.filter(s => s.rows.some(r => r.uStatus !== 'BT'));
@@ -465,18 +489,22 @@
         wrap.innerHTML = `<table><thead><tr>
           <th>Stt</th><th>Mã điểm đo</th><th>Tên điểm đo</th><th>Công suất<br>kVA</th><th>Số lần<br>quá tải</th>
           <th>% tải trong ngày >= 100<br>${targetDate}</th><th>Thời gian quá tải trong ngày<br>${targetDate}</th>
-          <th>% tải Max</th><th>Cảnh báo liên tục >= 2h<br>(${list.filter(s=>s.rows.filter(r=>r.pctTaiTram>=100).length>=4).length})</th>
+      <th>% tải Max</th><th>Cảnh báo liên tục >= 2h<br>(${list.filter(s=>getMaxConsecutiveOverloadPeriods(s.rows)>=4).length})</th>
+
         </tr></thead><tbody>${list.map((s, i) => {
           const hits = s.rows.filter(r => r.pctTaiTram >= 100);
           const mx = hits.reduce((a,b) => b.pctTaiTram > a.pctTaiTram ? b : a, hits[0]);
+          const streak = getMaxConsecutiveOverloadPeriods(s.rows);
+
           return `<tr onclick="openStationDetail('${s.ma}')">
-            <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
-            <td class="val-red">${hits.length}</td>
-            <td>${hits.map(h=>h.pctTaiTram+'%').join('; ')}</td>
-            <td>${hits.map(h=>h.timePart).join('; ')}</td>
-            <td class="val-red">${mx.pctTaiTram}% (${mx.timePart})</td>
-            <td>${hits.length >= 4 ? `<span class="pill pill-red">Có (${hits.length} kỳ)</span>` : ''}</td>
-          </tr>`;
+  <td>${i+1}</td><td class="mono">${s.ma}</td><td class="left"><span class="station-link">${s.ten}</span></td><td>${s.cs}</td>
+<td class="val-red">${hits.length}</td>
+<td>${hits.map(h=>h.pctTaiTram+'%').join('; ')}</td>
+<td>${hits.map(h=>h.timePart).join('; ')}</td>
+<td class="val-red">${mx.pctTaiTram}% (${mx.timePart})</td>
+<td>${streak >= 4 ? `<span class="pill pill-red">Có (${streak} kỳ)</span>` : ''}</td>
+</tr>`;
+
         }).join('') || '<tr><td colspan="9">Không có trạm quá tải trong ngày đã chọn</td></tr>'}</tbody></table>`;
       }
       else if (currentTab === 'tab-ov-phase') {
