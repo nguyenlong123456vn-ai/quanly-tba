@@ -1816,7 +1816,6 @@ window.shiftReportDate = function(deltaDays) {
   const picker = document.getElementById('report-date-picker');
   const reportInp = document.getElementById('report-date');
 
-  // Lấy ngày hiện tại từ report-date-picker (định dạng yyyy-mm-dd) hoặc report-date (dd/mm/yyyy)
   let baseDate = new Date();
   if (picker && picker.value) {
     const [y, m, d] = picker.value.split('-').map(Number);
@@ -1826,25 +1825,32 @@ window.shiftReportDate = function(deltaDays) {
     if (y && m && d) baseDate = new Date(y, m - 1, d);
   }
 
-  // Cộng hoặc trừ số ngày
   baseDate.setDate(baseDate.getDate() + deltaDays);
 
   const dd = String(baseDate.getDate()).padStart(2, '0');
   const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
   const yyyy = baseDate.getFullYear();
+  const vnStr = `${dd}/${mm}/${yyyy}`;
+  const isoStr = `${yyyy}-${mm}-${dd}`;
 
-  // Cập nhật đồng bộ cả 2 ô input
-  if (picker) picker.value = `${yyyy}-${mm}-${dd}`;
-  if (reportInp) reportInp.value = `${dd}/${mm}/${yyyy}`;
+  if (reportInp) reportInp.value = vnStr;
 
-  // Gọi hàm tính toán lại toàn bộ bảng báo cáo
+  if (picker) {
+    picker.value = isoStr;
+    // Kích hoạt cả 2 sự kiện giống hệt thao tác click chọn trên lịch
+    picker.dispatchEvent(new Event('input', { bubbles: true }));
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   if (typeof window.applyDateSelection === 'function') {
-    window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
+    window.applyDateSelection(vnStr);
   }
   if (typeof recomputeAll === 'function') {
     recomputeAll();
   }
 };
+
+
 
 (function autoArchiveAndSyncDate() {
   let lastSig = '';
