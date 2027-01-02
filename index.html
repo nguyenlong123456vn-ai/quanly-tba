@@ -1571,7 +1571,7 @@ window.deleteSavedDate = async function(dateStr) {
     for (const d of Object.keys(byDate)) {
       const m = {};
       byDate[d].forEach(r => {
-        if (!m[r.ma]) m[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, pha: r.so_pha, maxT: 0, maxP: 0, maxL: 0, maxU: 0, minU: 999, ovT: 0, ovP: 0, unb: 0, uH: 0, uL: 0 };
+        if (!m[r.ma]) m[r.ma] = { ma: r.ma, ten: r.ten, cs: r.cs, pha: r.so_pha, maxT: 0, maxP: 0, maxL: 0, maxU: 0, minU: 999, ovT: 0, ovStreak: 0, gt40: 0, ovP: 0, unb: 0, uH: 0, uL: 0 };
         const s = m[r.ma];
         if (r.pctTaiTram > s.maxT) s.maxT = r.pctTaiTram;
         if (r.pctTaiPha > s.maxP) s.maxP = r.pctTaiPha;
@@ -1579,11 +1579,18 @@ window.deleteSavedDate = async function(dateStr) {
         if (r.maxU > s.maxU) s.maxU = r.maxU;
         if (r.minU > 0 && r.minU < s.minU) s.minU = r.minU;
         if (r.pctTaiTram >= 100) s.ovT++;
+        if (r.pctTaiTram > 40) s.gt40++;
+
         if (r.pctTaiPha >= 100) s.ovP++;
         if (r.pctLechPha >= 30) s.unb++;
         if (r.uStatus === 'Cao') s.uH++;
         if (r.uStatus === 'Thấp') s.uL++;
       });
+      Object.values(m).forEach(s => {
+  const stRows = byDate[d].filter(r => r.ma === s.ma);
+  s.ovStreak = typeof getMaxConsecutiveOverloadPeriods === 'function' ? getMaxConsecutiveOverloadPeriods(stRows) : 0;
+});
+
       arc[d] = Object.values(m);
       await putDayIDB(d, byDate[d]);
     }
@@ -1624,12 +1631,40 @@ window.deleteSavedDate = async function(dateStr) {
     return s.includes('x') ? s.split('x').reduce((a, b) => (parseFloat(a) || 1) * (parseFloat(b) || 0)) : (parseFloat(s) || 0);
   }
 
-  function sumMonth(mmYyyy) {
-    const arc = loadArchive();
-    const days = Object.keys(arc).filter(d => d.endsWith('/' + mmYyyy)).sort();
-    const agg = {};
-    days.forEach(d => (arc[d] || []).forEach(s => {
-      if (!agg[s.ma]) agg[s.ma] = { ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), pha: s.pha, days: 0, ovTD: 0, ovTH: 0, maxT: 0, ovPD: 0, ovPH: 0, maxP: 0, unbD: 0, unbH: 0, maxL: 0, vD: 0, maxU: 0, minU: 999 };
+ async function sumMonth(mmYyyy) {
+  const arc = loadArchive();
+  const days = Object.keys(arc).filter(d => d.endsWith('/' + mmYyyy)).sort((a, b) => {
+    const [da, ma, ya] = a.split('/').map(Number);
+    const [db, mb, yb] = b.split('/').map(Number);
+    return new Date(ya, ma - 1, da) - new Date(yb, mb - 1, db);
+  });
+
+  const agg = {};
+  for (const d of days) {
+    const dayList = arc[d] || [];
+    const needFallback = dayList.some(s => s.ovStreak === undefined || s.gt40 === undefined);
+    let rawDayMap = null;
+    if (needFallback && typeof getDayIDB === 'function') {
+      const savedRows = await getDayIDB(d);
+      if (savedRows && savedRows.length) {
+        rawDayMap = {};
+        savedRows.forEach(r => {
+          const calc = window.calcMetrics ? window.calcMetrics(r) : r;
+          if (!rawDayMap[calc.ma]) rawDayMap[calc.ma] = [];
+          rawDayMap[calc.ma].push(calc);
+        });
+      }
+    }
+
+    dayList.forEach(s => {
+      if (!agg[s.ma]) {
+        agg[s.ma] = {
+          ma: s.ma, ten: s.ten, cs: s.cs, kva: parseKVA(s.cs), pha: s.pha,
+          days: 0, ovTD: 0, ovTH: 0, maxT: 0, ovPD: 0, ovPH: 0, maxP: 0,
+          maxL: 0, maxU: 0, minU: 999, unbD: 0, unbH: 0, vD: 0,
+          ov2hDates: [], gt40Total: 0
+        };
+      }
       const a = agg[s.ma];
       a.days++;
       if (s.maxT > a.maxT) a.maxT = s.maxT;
@@ -1641,16 +1676,49 @@ window.deleteSavedDate = async function(dateStr) {
       if (s.ovP > 0) { a.ovPD++; a.ovPH += s.ovP; }
       if (s.unb > 0) { a.unbD++; a.unbH += s.unb; }
       if (s.uH > 0 || s.uL > 0) a.vD++;
-    }));
-    const list = Object.values(agg);
-    return {
-      daysCount: days.length, daysList: days, list,
-      ovT: list.filter(x => x.ovTD > 0).sort((a, b) => b.ovTD - a.ovTD || b.maxT - a.maxT),
-      ovP: list.filter(x => x.ovPD > 0).sort((a, b) => b.ovPD - a.ovPD || b.maxP - a.maxP),
-      unb: list.filter(x => x.unbD > 0).sort((a, b) => b.unbD - a.unbD || b.maxL - a.maxL),
-      vlt: list.filter(x => x.vD > 0).sort((a, b) => b.vD - a.vD)
-    };
+
+      let streak = s.ovStreak;
+      let gt40 = s.gt40;
+      if ((streak === undefined || gt40 === undefined) && rawDayMap && rawDayMap[s.ma]) {
+        const rows = rawDayMap[s.ma];
+        streak = typeof getMaxConsecutiveOverloadPeriods === 'function' ? getMaxConsecutiveOverloadPeriods(rows) : 0;
+        gt40 = rows.filter(r => r.pctTaiTram > 40).length;
+      }
+      if ((streak || 0) >= 4) a.ov2hDates.push(d);
+      a.gt40Total += (gt40 !== undefined ? gt40 : (s.maxT > 40 ? 999 : 0));
+    });
   }
+
+  const parseDmy = (str) => {
+    const [dd, mm, yy] = str.split('/').map(Number);
+    return Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
+  };
+
+  const list = Object.values(agg).map(a => {
+    let maxConsecDays = 0, curConsec = 0, prevDayNum = null;
+    a.ov2hDates.forEach(dStr => {
+      const dayNum = parseDmy(dStr);
+      if (prevDayNum !== null && dayNum - prevDayNum === 1) {
+        curConsec++;
+      } else {
+        curConsec = 1;
+      }
+      if (curConsec > maxConsecDays) maxConsecDays = curConsec;
+      prevDayNum = dayNum;
+    });
+    a.maxConsecOv2hDays = maxConsecDays;
+    return a;
+  });
+
+  return {
+    daysCount: days.length, daysList: days, list,
+    ovT: list.filter(x => x.ovTD > 0).sort((a, b) => b.ovTD - a.ovTD || b.maxT - a.maxT),
+    ovP: list.filter(x => x.ovPD > 0).sort((a, b) => b.ovPD - a.ovPD || b.maxP - a.maxP),
+    unb: list.filter(x => x.unbD > 0).sort((a, b) => b.unbD - a.unbD || b.maxL - a.maxL),
+    vlt: list.filter(x => x.vD > 0).sort((a, b) => b.vD - a.vD)
+  };
+}
+
 
   function getMonths() {
     const s = new Set(Object.keys(loadArchive()).map(d => d.slice(3)));
@@ -1661,7 +1729,8 @@ window.deleteSavedDate = async function(dateStr) {
     });
   }
 
-  window.renderExtendedTab = function(tabId) {
+ window.renderExtendedTab = async function(tabId) {
+
     const wrap = document.getElementById('table-container');
     if (!wrap) return;
     const months = getMonths();
@@ -1670,7 +1739,8 @@ window.deleteSavedDate = async function(dateStr) {
     if (tabId === 'tab-month') {
       const m = months.includes(window._mSel) ? window._mSel : months[0];
       const cat = window._mCat || 'ovT';
-      const d = sumMonth(m);
+    const d = sumMonth(m);
+
       const arr = (cat === 'ovT' ? d.ovT : cat === 'ovP' ? d.ovP : cat === 'unb' ? d.unb : d.vlt)
         .filter(x => !q || x.ma.toLowerCase().includes(q) || x.ten.toLowerCase().includes(q));
 
@@ -1692,7 +1762,8 @@ window.deleteSavedDate = async function(dateStr) {
     }
     else if (tabId === 'tab-compare') {
       const m1 = months.includes(window._cM1) ? window._cM1 : months[0];
-      const m2 = months.includes(window._cM2) ? window._cM2 : (months[1] || months[0]);
+     const d1 = await sumMonth(m1), d2 = await sumMonth(m2);
+
       const d1 = sumMonth(m1), d2 = sumMonth(m2);
       const diffTxt = (a, b) => a === b ? '0 (Không đổi)' : (a > b ? `<span class="val-red">▲ +${a - b} trạm</span>` : `<span class="val-green">▼ ${a - b} trạm</span>`);
       const items = [
@@ -1736,10 +1807,12 @@ window.deleteSavedDate = async function(dateStr) {
     }
     else if (tabId === 'tab-swap') {
       const m = months.includes(window._sSel) ? window._sSel : months[0];
-      const d = sumMonth(m);
-      const minD = d.daysCount >= 2 ? 2 : 1;
-      const ovList = d.list.filter(x => x.ovTD >= minD && x.kva > 0).sort((a, b) => b.ovTD - a.ovTD || b.maxT - a.maxT);
-      const unList = d.list.filter(x => x.maxT > 0 && x.maxT <= 40 && x.kva > 0).sort((a, b) => a.maxT - b.maxT);
+   const d = await sumMonth(m);
+
+ const ovList = d.list.filter(x => x.maxConsecOv2hDays >= 3 && x.kva > 0).sort((a, b) => b.maxConsecOv2hDays - a.maxConsecOv2hDays || b.maxT - a.maxT);
+const unList = d.list.filter(x => x.days >= 2 && x.gt40Total <= 2 && x.maxT > 0 && x.kva > 0).sort((a, b) => a.maxT - b.maxT);
+
+  
       const used = new Set();
       const rows = ovList.map(ov => {
         const mt = unList.find(u => !used.has(u.ma) && u.pha === ov.pha && u.kva > ov.kva && (ov.maxT * (ov.kva / u.kva)) <= 85);
@@ -1776,7 +1849,8 @@ window.deleteSavedDate = async function(dateStr) {
           const cells = [
             String(i + 1),
             p.ov.ma + ' — ' + p.ov.ten,
-  p.ov.cs + ' kVA | Max: ' + p.ov.maxT + '% (' + p.ov.ovTD + ' ngày)',
+  p.ov.cs + ' kVA | Max: ' + p.ov.maxT + '% (' + p.ov.maxConsecOv2hDays + ' ngày liên tục)',
+
 
 
             p.mt ? (p.mt.ma + ' — ' + p.mt.ten) : 'Chưa có trạm non tải cùng pha phù hợp — Đề xuất nâng CS từ kho',
