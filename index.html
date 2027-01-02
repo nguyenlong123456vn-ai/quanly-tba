@@ -1902,6 +1902,21 @@ b.onclick = async function() {
       tabBar.appendChild(b);
     });
   }
+    const repDateEl = document.getElementById('report-date');
+  const resetToMainTab = () => {
+    const firstBtn = document.querySelector('.tabs .tab-btn');
+    if (firstBtn && !firstBtn.classList.contains('active')) {
+      document.querySelectorAll('.tabs .tab-btn').forEach(btn => btn.classList.remove('active'));
+      firstBtn.classList.add('active');
+    }
+  };
+  if (repDateEl) repDateEl.addEventListener('change', resetToMainTab);
+  document.querySelectorAll('button').forEach(btn => {
+    if (btn.textContent.trim() === '◀' || btn.textContent.trim() === '▶') {
+      btn.addEventListener('click', resetToMainTab);
+    }
+  });
+
 })();
 </script>
 <script>
