@@ -1778,6 +1778,15 @@ function selectSearchedStation(ma) {
       searchInput.value = ma;
       searchInput.dispatchEvent(new Event('input'));
     }
+  } else {
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) {
+      searchInput.value = ma;
+      searchInput.dispatchEvent(new Event('input'));
+    }
+  }
+}
+
 document.addEventListener('click', function(e) {
   const box = document.getElementById('header-station-search');
   const dropdown = document.getElementById('header-search-dropdown');
