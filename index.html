@@ -1951,18 +1951,15 @@ window.shiftReportDate = function(deltaDays) {
         }
       }
 
-      if (!initializedFromArchive) {
-        const savedDates = Object.keys(archive).filter(k => Array.isArray(archive[k]) && archive[k].length > 0);
-        if (savedDates.length > 0) {
-          initializedFromArchive = true;
-          savedDates.sort((a, b) => {
-            const [da, ma, ya] = a.split('/').map(Number);
-            const [db, mb, yb] = b.split('/').map(Number);
-            return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
-          });
-          window.applyDateSelection(savedDates[0]);
-        }
-      }
+       if (!initializedFromArchive) {
+      initializedFromArchive = true;
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
+    }
+
     } catch (err) {}
   }, 500);
 })();
