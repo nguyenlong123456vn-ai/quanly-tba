@@ -1288,18 +1288,129 @@ function handleCatalogCSV(file) {
     try { return JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '{}'); } catch (e) { return {}; }
   }
 
-  function updateBadge() {
-    const dates = Object.keys(loadArchive()).sort();
-    let b = document.getElementById('pmtSavedDaysBadge');
-    const pk = document.getElementById('report-date-picker');
-    if (!b && pk && pk.parentElement) {
-      b = document.createElement('span');
-      b.id = 'pmtSavedDaysBadge';
-      b.style.cssText = 'margin-left:8px;padding:4px 10px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;font-size:12px;font-weight:600;';
-      pk.parentElement.appendChild(b);
-    }
-    if (b) b.textContent = '💾 Đã lưu: ' + dates.length + ' ngày';
+function updateBadge() {
+  const dates = Object.keys(loadArchive()).sort((a, b) => {
+    const [da, ma, ya] = a.split('/').map(Number);
+    const [db, mb, yb] = b.split('/').map(Number);
+    return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
+  });
+  let b = document.getElementById('pmtSavedDaysBadge');
+  const pk = document.getElementById('report-date-picker');
+  if (!b && pk && pk.parentElement) {
+    const wrap = document.createElement('div');
+    wrap.id = 'pmtSavedDaysWrap';
+    wrap.style.cssText = 'position:relative;display:inline-block;margin-left:8px;';
+
+    b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'pmtSavedDaysBadge';
+    b.title = 'Bấm để xem danh sách hoặc xóa các ngày đã lưu';
+    b.style.cssText = 'padding:5px 11px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;';
+    b.onclick = function(e) {
+      e.stopPropagation();
+      toggleSavedDaysDropdown();
+    };
+
+    const dd = document.createElement('div');
+    dd.id = 'pmtSavedDaysDropdown';
+    dd.style.cssText = 'display:none;position:absolute;top:120%;right:0;min-width:255px;max-height:320px;overflow-y:auto;background:#ffffff;color:#1e293b;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,0.18);border:1px solid #cbd5e1;z-index:9999;font-size:13px;';
+    dd.onclick = function(e) { e.stopPropagation(); };
+
+    wrap.appendChild(b);
+    wrap.appendChild(dd);
+    pk.parentElement.appendChild(wrap);
+
+    document.addEventListener('click', function() {
+      const menu = document.getElementById('pmtSavedDaysDropdown');
+      if (menu) menu.style.display = 'none';
+    });
   }
+  if (b) b.innerHTML = `<span>💾 Đã lưu: ${dates.length} ngày</span><span style="font-size:10px;">▼</span>`;
+  renderSavedDaysList(dates);
+}
+
+function toggleSavedDaysDropdown() {
+  const dd = document.getElementById('pmtSavedDaysDropdown');
+  if (!dd) return;
+  const isShow = dd.style.display === 'block';
+  if (!isShow) {
+    const dates = Object.keys(loadArchive()).sort((a, b) => {
+      const [da, ma, ya] = a.split('/').map(Number);
+      const [db, mb, yb] = b.split('/').map(Number);
+      return new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da);
+    });
+    renderSavedDaysList(dates);
+  }
+  dd.style.display = isShow ? 'none' : 'block';
+}
+
+function renderSavedDaysList(dates) {
+  const dd = document.getElementById('pmtSavedDaysDropdown');
+  if (!dd) return;
+  if (!dates || dates.length === 0) {
+    dd.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-size:12px;">Chưa có dữ liệu ngày nào được lưu</div>';
+    return;
+  }
+  let html = `<div style="padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:700;color:#475569;display:flex;justify-content:space-between;align-items:center;">
+    <span>DANH SÁCH NGÀY ĐÃ LƯU (${dates.length})</span>
+  </div>`;
+  dates.forEach(d => {
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #f1f5f9;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
+      <button type="button" onclick="selectSavedDate('${d}')" style="border:none;background:transparent;color:#0f172a;font-weight:600;font-size:13px;cursor:pointer;padding:2px 4px;text-align:left;flex:1;" title="Bấm để mở báo cáo ngày ${d}">📅 ${d}</button>
+      <button type="button" onclick="deleteSavedDate('${d}')" style="border:1px solid #fecaca;background:#fef2f2;color:#dc2626;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'" title="Xóa dữ liệu ngày ${d}">🗑️ Xóa</button>
+    </div>`;
+  });
+  dd.innerHTML = html;
+}
+
+window.selectSavedDate = function(dateStr) {
+  const dd = document.getElementById('pmtSavedDaysDropdown');
+  if (dd) dd.style.display = 'none';
+  const [d, m, y] = dateStr.split('/');
+  const picker = document.getElementById('report-date-picker');
+  const reportInp = document.getElementById('report-date');
+  if (reportInp) reportInp.value = dateStr;
+  if (picker && d && m && y) {
+    picker.value = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+    picker.dispatchEvent(new Event('input', { bubbles: true }));
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  if (typeof window.applyDateSelection === 'function') {
+    window.applyDateSelection(dateStr);
+  }
+  if (typeof recomputeAll === 'function') {
+    recomputeAll();
+  }
+};
+
+window.deleteSavedDate = async function(dateStr) {
+  if (!confirm(`Bạn có chắc chắn muốn xóa toàn bộ dữ liệu của ngày ${dateStr}?`)) return;
+  try {
+    const arc = loadArchive();
+    delete arc[dateStr];
+    localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arc));
+  } catch (e) {}
+  try {
+    const arc2 = JSON.parse(localStorage.getItem('tba_pmt_monthly_archive_v1') || '{}');
+    if (arc2[dateStr]) {
+      delete arc2[dateStr];
+      localStorage.setItem('tba_pmt_monthly_archive_v1', JSON.stringify(arc2));
+    }
+  } catch (e) {}
+  try {
+    if (typeof openDB === 'function' && typeof STORE_NAME !== 'undefined') {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(dateStr);
+    }
+  } catch (e) {}
+  updateBadge();
+  const currentInp = document.getElementById('report-date');
+  if (currentInp && currentInp.value === dateStr) {
+    if (typeof rawRows !== 'undefined' && Array.isArray(rawRows)) rawRows.length = 0;
+    if (typeof recomputeAll === 'function') recomputeAll();
+  }
+};
 
   async function persistRows(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
