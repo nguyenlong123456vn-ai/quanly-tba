@@ -1809,18 +1809,37 @@ window.applyDateSelection = function(vnStr) {
 };
 
 window.shiftReportDate = function(deltaDays) {
+  const picker = document.getElementById('report-date-picker');
   const reportInp = document.getElementById('report-date');
-  const calBtn = document.getElementById('pmtCalBtn');
-  const curVn = (reportInp?.value || calBtn?.innerText.match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || '01/01/2027').trim();
 
-  const [d, m, y] = curVn.split('/').map(Number);
-  const baseDate = (d && m && y) ? new Date(y, m - 1, d) : new Date();
+  // Lấy ngày hiện tại từ report-date-picker (định dạng yyyy-mm-dd) hoặc report-date (dd/mm/yyyy)
+  let baseDate = new Date();
+  if (picker && picker.value) {
+    const [y, m, d] = picker.value.split('-').map(Number);
+    if (y && m && d) baseDate = new Date(y, m - 1, d);
+  } else if (reportInp && reportInp.value && reportInp.value.includes('/')) {
+    const [d, m, y] = reportInp.value.split('/').map(Number);
+    if (y && m && d) baseDate = new Date(y, m - 1, d);
+  }
+
+  // Cộng hoặc trừ số ngày
   baseDate.setDate(baseDate.getDate() + deltaDays);
 
   const dd = String(baseDate.getDate()).padStart(2, '0');
   const mm = String(baseDate.getMonth() + 1).padStart(2, '0');
   const yyyy = baseDate.getFullYear();
-  window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
+
+  // Cập nhật đồng bộ cả 2 ô input
+  if (picker) picker.value = `${yyyy}-${mm}-${dd}`;
+  if (reportInp) reportInp.value = `${dd}/${mm}/${yyyy}`;
+
+  // Gọi hàm tính toán lại toàn bộ bảng báo cáo
+  if (typeof window.applyDateSelection === 'function') {
+    window.applyDateSelection(`${dd}/${mm}/${yyyy}`);
+  }
+  if (typeof recomputeAll === 'function') {
+    recomputeAll();
+  }
 };
 
 (function autoArchiveAndSyncDate() {
