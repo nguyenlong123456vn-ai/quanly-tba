@@ -1762,9 +1762,11 @@ window.deleteSavedDate = async function(dateStr) {
     }
     else if (tabId === 'tab-compare') {
       const m1 = months.includes(window._cM1) ? window._cM1 : months[0];
+      const m2 = months.includes(window._cM2) ? window._cM2 : (months[1] || months[0]);
+
      const d1 = await sumMonth(m1), d2 = await sumMonth(m2);
 
-      const d1 = sumMonth(m1), d2 = sumMonth(m2);
+  
       const diffTxt = (a, b) => a === b ? '0 (Không đổi)' : (a > b ? `<span class="val-red">▲ +${a - b} trạm</span>` : `<span class="val-green">▼ ${a - b} trạm</span>`);
       const items = [
         ['Trạm quá tải toàn trạm (≥ 100%)', d1.ovT.length, d2.ovT.length],
