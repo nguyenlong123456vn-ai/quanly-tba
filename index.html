@@ -1772,12 +1772,7 @@ function selectSearchedStation(ma) {
   if (dropdown) dropdown.style.display = 'none';
   if (typeof openStationDetail === 'function') {
     openStationDetail(ma);
-  } else {
-    const searchInput = document.getElementById('search-input');
-    if (searchInput) {
-      searchInput.value = ma;
-      searchInput.dispatchEvent(new Event('input'));
-    }
+  
   } else {
     const searchInput = document.getElementById('search-input');
     if (searchInput) {
